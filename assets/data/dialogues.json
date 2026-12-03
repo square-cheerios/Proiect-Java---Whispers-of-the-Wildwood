@@ -1,0 +1,175 @@
+{
+  "apothecary_intro": {
+    "speaker": "Apotecara Elena",
+    "lines": [
+      "Bine ai venit in sat, vrajitoare! Nu toti localnicii se tem de magia ta.",
+      "Am nevoie de 2 Ciuperci Luminoase pentru leacuri. Daca le aduci, satenii vor avea mai multa incredere in tine."
+    ],
+    "choices": [
+      {
+        "label": "Preda 2 Ciuperci Luminoase (+30 galbeni, +15 Sat)",
+        "requiredItem": "GLOW_MUSHROOM",
+        "requiredCount": 2,
+        "consumeItem": true,
+        "rewardGold": 30,
+        "completeQuest": "q_apothecary_mushrooms",
+        "forestProtectionDelta": 5,
+        "villagerTrustDelta": 15,
+        "kingAllianceDelta": 0,
+        "reply": "Minunat! Iata 30 de galbeni. Satenii vor sti ca ne-ai ajutat!"
+      },
+      {
+        "label": "Cumpara 2 Seminte Lunare (-20 galbeni)",
+        "costGold": 20,
+        "rewardItem": "MOON_SEED",
+        "rewardCount": 2,
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": 5,
+        "kingAllianceDelta": 0,
+        "reply": "Poftim semintele! Planteaza-le pe pamantul din gradina si uda-le."
+      },
+      {
+        "label": "Revin mai tarziu.",
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": 0,
+        "kingAllianceDelta": 0,
+        "reply": "Paza buna! Cazanul tau de langa casuta te asteapta."
+      }
+    ]
+  },
+  "forester_intro": {
+    "speaker": "Padurarul Borin",
+    "lines": [
+      "Stai departe de poteca mea, vrajitoare! Copacii deja sunt marcati cu semnul coroanei.",
+      "Sau... chiar vrei sa salvezi padurea de topoarele regelui?"
+    ],
+    "choices": [
+      {
+        "label": "Vreau sa protejez padurea. Spune-mi ce stii.",
+        "forestProtectionDelta": 10,
+        "villagerTrustDelta": 5,
+        "kingAllianceDelta": -5,
+        "reply": "Hmm. In sud-vest, langa izvor, traieste un Cerb Stravechi. Daca prepari Infuzia Soaptelor, iti va spune adevarul."
+      },
+      {
+        "label": "Regele are dreptate, regatul trebuie sa creasca.",
+        "forestProtectionDelta": -10,
+        "villagerTrustDelta": -5,
+        "kingAllianceDelta": 10,
+        "reply": "Atunci nu avem ce discuta. Pleaca spre tabara regala."
+      },
+      {
+        "label": "Doar treceam pe aici.",
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": 0,
+        "kingAllianceDelta": 0,
+        "reply": "Ai grija pe unde calci."
+      }
+    ]
+  },
+  "child_intro": {
+    "speaker": "Copilul Curios",
+    "lines": [
+      "Uau, o vrajitoare adevarata! E adevarat ca poti vorbi cu animalele?",
+      "Am auzit garzile spunand ca regele vrea sa taie toata padurea pana maine!"
+    ],
+    "choices": [
+      {
+        "label": "Da, magia mea protejeaza animalele. Nu le voi abandona.",
+        "forestProtectionDelta": 5,
+        "villagerTrustDelta": 10,
+        "kingAllianceDelta": 0,
+        "reply": "Stiam eu ca esti buna! Le spun tuturor copiilor din sat!"
+      },
+      {
+        "label": "Nu te apropia de padure, e periculos.",
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": -5,
+        "kingAllianceDelta": 0,
+        "reply": "Oh... bine. Ma intorc in sat."
+      }
+    ]
+  },
+  "captain_intro": {
+    "speaker": "Capitanul Garzii",
+    "lines": [
+      "Opreste-te! Garnizoana urmareste fiecare miscare a ta in padure.",
+      "Daca te opui ordinelor regale, satenii vor afla ca esti o amenintare."
+    ],
+    "choices": [
+      {
+        "label": "Nu ma tem de voi. Padurea apartine tuturor.",
+        "forestProtectionDelta": 10,
+        "villagerTrustDelta": -5,
+        "kingAllianceDelta": -10,
+        "reply": "Vei raspunde in fata Regelui Aldric!"
+      },
+      {
+        "label": "Respect legea coroanei. Colaborez cu voi.",
+        "forestProtectionDelta": -10,
+        "villagerTrustDelta": 0,
+        "kingAllianceDelta": 15,
+        "reply": "Bine. Regele te asteapta la cortul sau din est."
+      }
+    ]
+  },
+  "deer_no_potion": {
+    "speaker": "Cerbul Stravechi",
+    "lines": [
+      "*Cerbul te priveste cu ochi stralucitori, dar nu ii poti intelege cuvintele.*",
+      "(Ai nevoie de efectul Infuziei Soaptelor - prepara potiunea la Cazan cu Ciuperca Luminoasa + Iarba Lunii + Seva de Chihlimbar si bea-o cu tasta F.)"
+    ],
+    "choices": []
+  },
+  "deer_whisper": {
+    "speaker": "Cerbul Stravechi",
+    "lines": [
+      "Iti aud gandurile, gardiana... Regele nu vrea doar lemn. Sub radacinile vechi se afla o vena de chihlimbar magic.",
+      "Daca aduni sprijinul satului si protejezi padurea, il poti opri! Iata o binecuvantare a padurii."
+    ],
+    "choices": [
+      {
+        "label": "Promit sa opresc defrisarea! (+20 Padure)",
+        "completeQuest": "q_talk_deer",
+        "forestProtectionDelta": 20,
+        "villagerTrustDelta": 10,
+        "kingAllianceDelta": -10,
+        "reply": "Fie ca spiritul padurii sa mearga cu tine, vrajitoare."
+      }
+    ]
+  },
+  "king_intro": {
+    "speaker": "Regele Aldric",
+    "lines": [
+      "Ai venit in sfarsit, vrajitoare. Topoarele noastre sunt pregatite la marginea padurii.",
+      "Este momentul deciziei finale. Ce alegi pentru acest tinut?"
+    ],
+    "choices": [
+      {
+        "label": "Opresc defrisarea! Padurea si satul vor trai in armonie.",
+        "completeQuest": "q_royal_decision",
+        "triggerEnding": true,
+        "forestProtectionDelta": 20,
+        "villagerTrustDelta": 15,
+        "kingAllianceDelta": -25,
+        "reply": "Fie cum vrei! Vom vedea cine stapaneste acest tinut..."
+      },
+      {
+        "label": "Semnez pactul cu coroana. Iti ofer magia mea!",
+        "completeQuest": "q_royal_decision",
+        "triggerEnding": true,
+        "forestProtectionDelta": -30,
+        "villagerTrustDelta": -20,
+        "kingAllianceDelta": 45,
+        "reply": "Excelenta alegere! Impreuna vom ridica un imperiu!"
+      },
+      {
+        "label": "Inca nu sunt pregatita sa decid.",
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": 0,
+        "kingAllianceDelta": 0,
+        "reply": "Grabeste-te. Nu mai ai mult timp."
+      }
+    ]
+  }
+}

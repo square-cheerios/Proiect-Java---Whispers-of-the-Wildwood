@@ -1,0 +1,50 @@
+[
+  {
+    "id": "apothecary",
+    "name": "Apotecara Elena",
+    "initialAttitude": "FRIENDLY",
+    "tileX": 54,
+    "tileY": 27,
+    "role": "Aliata din sat; cumpara plante si ofera sfaturi despre potiuni."
+  },
+  {
+    "id": "forester",
+    "name": "Padurarul Borin",
+    "initialAttitude": "HOSTILE",
+    "tileX": 35,
+    "tileY": 20,
+    "role": "Pare ostil la inceput, dar cunoaste secretele padurii."
+  },
+  {
+    "id": "child",
+    "name": "Copilul Curios",
+    "initialAttitude": "NEUTRAL",
+    "tileX": 46,
+    "tileY": 25,
+    "role": "Punte intre sat si padure; aude zvonurile despre rege."
+  },
+  {
+    "id": "captain",
+    "name": "Capitanul Garzii",
+    "initialAttitude": "HOSTILE",
+    "tileX": 62,
+    "tileY": 31,
+    "role": "Sustine ordinele regale si supravegheaza marginea satului."
+  },
+  {
+    "id": "deer",
+    "name": "Cerbul Stravechi",
+    "initialAttitude": "NEUTRAL",
+    "tileX": 26,
+    "tileY": 16,
+    "role": "Animal magic; iti dezvaluie planul regelui daca bei Infuzia Soaptelor."
+  },
+  {
+    "id": "king",
+    "name": "Regele Aldric",
+    "initialAttitude": "NEUTRAL",
+    "tileX": 68,
+    "tileY": 26,
+    "role": "Antagonist politic; decide soarta padurii."
+  }
+]

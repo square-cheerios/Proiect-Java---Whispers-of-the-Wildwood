@@ -1,0 +1,30 @@
+[
+  {
+    "id": "q_apothecary_mushrooms",
+    "title": "Ciuperci pentru Apotecara",
+    "description": "Culege 2 Ciuperci Luminoase din padure si vorbeste cu Elena in sat.",
+    "requiredItem": "GLOW_MUSHROOM",
+    "requiredCount": 2
+  },
+  {
+    "id": "q_brew_whisper",
+    "title": "Infuzia Soaptelor",
+    "description": "Prepara Infuzia Soaptelor la Cazanul de langa casuta (tasta C).",
+    "requiredItem": "WHISPER_POTION",
+    "requiredCount": 1
+  },
+  {
+    "id": "q_talk_deer",
+    "title": "Vocea Padurii",
+    "description": "Bea Infuzia Soaptelor (tasta F) si vorbeste cu Cerbul din padure.",
+    "requiredItem": "",
+    "requiredCount": 0
+  },
+  {
+    "id": "q_royal_decision",
+    "title": "Soarta Padurii",
+    "description": "Infrunta-l pe Regele Aldric la tabara regala din est si alege tabara.",
+    "requiredItem": "",
+    "requiredCount": 0
+  }
+]

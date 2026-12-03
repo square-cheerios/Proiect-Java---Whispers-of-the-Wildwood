@@ -1,0 +1,23 @@
+[
+  {
+    "id": "healing_draught",
+    "name": "Potiune de Vindecare",
+    "ingredients": ["moon_herb", "spring_water"],
+    "effect": "HEAL",
+    "description": "Reface energia si calmeaza ranile."
+  },
+  {
+    "id": "swift_step",
+    "name": "Elixirul Pasului Iute",
+    "ingredients": ["glow_mushroom", "wind_leaf"],
+    "effect": "SPEED",
+    "description": "Creste viteza de deplasare prin padure."
+  },
+  {
+    "id": "whisper_brew",
+    "name": "Infuzia Soaptelor",
+    "ingredients": ["glow_mushroom", "moon_herb", "amber_sap"],
+    "effect": "ANIMAL_SPEAK",
+    "description": "Permite comunicarea cu animalele si influenteaza dialogurile."
+  }
+]

@@ -1,0 +1,10 @@
+.gradle/
+build/
+out/
+bin/
+*.iml
+.idea/
+.vscode/
+*.log
+hs_err_pid*.log
+assets/savegame.json

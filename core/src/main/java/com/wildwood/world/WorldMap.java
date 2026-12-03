@@ -13,9 +13,8 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Lume open-world 80x50 generata procedural pe baza unui seed (worldSeed).
- * Pastreaza cele 4 regiuni principale conectate prin poteci, dar variaza
- * relieful, padurea, lacurile, ruinele si copacii marcati in functie de seed.
+ * Lume open-world 120x80 generata procedural pe baza unui seed (worldSeed).
+ * NOTA Pixmap: y = 0 este SUS, y = TILE_SIZE - 1 este JOS (copacii sunt drepti!).
  */
 public class WorldMap implements Disposable {
     public static final int TILE_SIZE = GameConfig.TILE_SIZE;
@@ -58,11 +57,10 @@ public class WorldMap implements Disposable {
                 pm.fillRectangle(x, y, 2, 2);
             }
         }
-        // Flori discrete pe iarba
         pm.setColor(new Color(0xa78bfaff));
-        pm.fillRectangle(6, 8, 2, 2);
+        pm.fillRectangle(7, 9, 2, 2);
         pm.setColor(new Color(0xfde047ff));
-        pm.fillRectangle(22, 20, 2, 2);
+        pm.fillRectangle(22, 21, 2, 2);
         return finishTex(pm);
     }
 
@@ -86,7 +84,7 @@ public class WorldMap implements Disposable {
         pm.setColor(new Color(0x646a7dff));
         pm.fillRectangle(2, 2, 12, 12);
         pm.fillRectangle(18, 16, 12, 12);
-        pm.setColor(new Color(0x2d4f3aff)); // muschi pe ruine
+        pm.setColor(new Color(0x2d4f3aff));
         pm.fillRectangle(10, 12, 5, 4);
         return finishTex(pm);
     }
@@ -106,12 +104,11 @@ public class WorldMap implements Disposable {
         pm.setColor(new Color(0x9e8266ff));
         pm.fill();
         pm.setColor(new Color(0x5c3a21ff));
-        pm.fillRectangle(0, 0, TILE_SIZE, 3);
-        // Fereastra luminoasa
+        pm.fillRectangle(0, TILE_SIZE - 3, TILE_SIZE, 3);
         pm.setColor(new Color(0xfef08aff));
-        pm.fillRectangle(11, 11, 10, 10);
+        pm.fillRectangle(11, 10, 10, 10);
         pm.setColor(new Color(0x5c3a21ff));
-        pm.drawRectangle(11, 11, 10, 10);
+        pm.drawRectangle(11, 10, 10, 10);
         return finishTex(pm);
     }
 
@@ -123,7 +120,7 @@ public class WorldMap implements Disposable {
         pm.fillRectangle(0, 0, 3, TILE_SIZE);
         pm.fillRectangle(TILE_SIZE - 3, 0, 3, TILE_SIZE);
         pm.setColor(new Color(0xfde68aff));
-        pm.fillRectangle(12, 12, 8, 8);
+        pm.fillRectangle(12, 10, 8, 8);
         return finishTex(pm);
     }
 
@@ -150,19 +147,32 @@ public class WorldMap implements Disposable {
         return finishTex(pm);
     }
 
+    /**
+     * Copac orientat CORECT: coroana este SUS (y = 2..20), trunchiul JOS (y = 18..30)!
+     */
     private Texture makeTreeTile(boolean marked) {
         Pixmap pm = new Pixmap(TILE_SIZE, TILE_SIZE, Pixmap.Format.RGBA8888);
         pm.setColor(new Color(0x1f3d2bff));
         pm.fill();
+        // Umbra sub copac (JOS)
+        pm.setColor(new Color(0x13261aff));
+        pm.fillCircle(16, 28, 7);
+        // Trunchiul (JOS)
         pm.setColor(new Color(0x5c3a21ff));
-        pm.fillRectangle(12, 2, 8, 12);
+        pm.fillRectangle(12, 18, 8, 12);
+        pm.setColor(new Color(0x784c2bff));
+        pm.fillRectangle(13, 18, 3, 12);
+        // Coroana (SUS)
         pm.setColor(new Color(0x14291cff));
-        pm.fillCircle(16, 19, 12);
+        pm.fillCircle(16, 12, 11);
         pm.setColor(new Color(0x234a31ff));
-        pm.fillCircle(14, 21, 8);
+        pm.fillCircle(15, 10, 8);
+        pm.setColor(new Color(0x2d6a4fff));
+        pm.fillCircle(13, 8, 4);
         if (marked) {
+            // Semn regal pe trunchi (JOS)
             pm.setColor(new Color(0xe0a938ff));
-            pm.fillRectangle(12, 6, 8, 3);
+            pm.fillRectangle(12, 23, 8, 3);
         }
         return finishTex(pm);
     }
@@ -184,60 +194,74 @@ public class WorldMap implements Disposable {
             }
         }
 
-        // Poteca principala variata dupa seed
+        // Poteca principala vest -> est (120 tile-uri lungime!)
         double phase = rng.nextDouble() * Math.PI * 2.0;
-        double freq = 0.10 + rng.nextDouble() * 0.08;
-        for (int x = 6; x <= 72; x++) {
-            int py = 24 + (int) Math.round(Math.sin(x * freq + phase) * 2.5);
-            TileType pathType = (x >= 47) ? TileType.STONE_PATH : TileType.PATH;
+        double freq = 0.08 + rng.nextDouble() * 0.06;
+        for (int x = 8; x <= 108; x++) {
+            int py = 40 + (int) Math.round(Math.sin(x * freq + phase) * 3.5);
+            TileType pathType = (x >= 72) ? TileType.STONE_PATH : TileType.PATH;
             grid[x][py] = pathType;
             grid[x][py + 1] = pathType;
         }
 
-        // Poteca spre sud (izvor & Cerbul Stravechi)
-        int deerPathX = 24 + rng.nextInt(5);
-        for (int y = 12; y <= 24; y++) {
+        // Poteca spre sud (Izvorul & Cerbul Stravechi)
+        int deerPathX = 36 + rng.nextInt(7);
+        for (int y = 18; y <= 40; y++) {
             grid[deerPathX][y] = TileType.PATH;
             grid[deerPathX + 1][y] = TileType.PATH;
         }
 
+        // Poteca spre nord (Ruinele Antice)
+        int ruinPathX = 52 + rng.nextInt(8);
+        for (int y = 40; y <= 62; y++) {
+            grid[ruinPathX][y] = TileType.PATH;
+            grid[ruinPathX + 1][y] = TileType.PATH;
+        }
+
         // 1. POIANA VRAJITOAREI (vest)
-        buildHouse(7, 29, 5, 3, TileType.COTTAGE_WALL, TileType.COTTAGE_ROOF);
-        for (int x = 14; x <= 19; x++) {
-            for (int y = 28; y <= 31; y++) {
+        buildHouse(9, 46, 6, 4, TileType.COTTAGE_WALL, TileType.COTTAGE_ROOF);
+        for (int x = 18; x <= 24; x++) {
+            for (int y = 44; y <= 48; y++) {
                 grid[x][y] = TileType.SOIL;
             }
         }
-        fillRect(5, 16 + rng.nextInt(3), 4, 3, TileType.WATER);
+        fillRect(6, 29 + rng.nextInt(4), 5, 4, TileType.WATER);
 
-        // 2. PADUREA FERMECATA (centru) - lac si ruine variate de seed
-        int lakeX = 19 + rng.nextInt(5);
-        int lakeY = 8 + rng.nextInt(4);
-        fillRect(lakeX, lakeY, 6, 4, TileType.WATER);
+        // 2. PADUREA FERMECATA (centru) - lacuri si ruine variate de seed
+        int lakeX = 28 + rng.nextInt(8);
+        int lakeY = 12 + rng.nextInt(5);
+        fillRect(lakeX, lakeY, 8, 5, TileType.WATER);
 
-        int ruinX = 29 + rng.nextInt(8);
-        int ruinY = 34 + rng.nextInt(6);
-        fillRect(ruinX, ruinY, 6, 5, TileType.RUINS);
+        int lake2X = 46 + rng.nextInt(10);
+        int lake2Y = 14 + rng.nextInt(6);
+        fillRect(lake2X, lake2Y, 5, 4, TileType.WATER);
 
-        // Copaci generati procedural din seed (fara sa blocheze potecile sau zonele cheie)
-        for (int i = 0; i < 150; i++) {
-            int tx = 2 + rng.nextInt(43);
+        int ruinX = 48 + rng.nextInt(10);
+        int ruinY = 58 + rng.nextInt(8);
+        fillRect(ruinX, ruinY, 8, 6, TileType.RUINS);
+
+        // Copaci generati procedural din seed
+        for (int i = 0; i < 420; i++) {
+            int tx = 2 + rng.nextInt(68);
             int ty = 2 + rng.nextInt(MAP_HEIGHT - 4);
-            boolean inCottageClear = (tx >= 5 && tx <= 21 && ty >= 22 && ty <= 34);
-            boolean inDeerClear = (tx >= 22 && tx <= 30 && ty >= 12 && ty <= 19);
+            boolean inCottageClear = (tx >= 6 && tx <= 27 && ty >= 36 && ty <= 53);
+            boolean inDeerClear = (tx >= 32 && tx <= 46 && ty >= 16 && ty <= 26);
             if (!inCottageClear && !inDeerClear && grid[tx][ty] == TileType.GRASS) {
-                grid[tx][ty] = (tx >= 35 && rng.nextInt(3) == 0) ? TileType.MARKED_TREE : TileType.TREE;
+                grid[tx][ty] = (tx >= 52 && rng.nextInt(3) == 0) ? TileType.MARKED_TREE : TileType.TREE;
             }
         }
 
         // 3. SATUL DE LA MARGINE (est)
-        buildHouse(50, 30, 5, 3, TileType.VILLAGE_WALL, TileType.VILLAGE_ROOF);
-        buildHouse(58, 17, 5, 3, TileType.VILLAGE_WALL, TileType.VILLAGE_ROOF);
-        fillRect(50, 22, 8, 5, TileType.STONE_PATH);
+        buildHouse(76, 46, 6, 4, TileType.VILLAGE_WALL, TileType.VILLAGE_ROOF);
+        buildHouse(85, 46, 5, 4, TileType.VILLAGE_WALL, TileType.VILLAGE_ROOF);
+        buildHouse(78, 28, 6, 4, TileType.VILLAGE_WALL, TileType.VILLAGE_ROOF);
+        buildHouse(88, 28, 5, 4, TileType.VILLAGE_WALL, TileType.VILLAGE_ROOF);
+        fillRect(75, 36, 16, 6, TileType.STONE_PATH); // Piata mare a satului
 
-        // 4. TABARA REGALA (extrema estica)
-        buildHouse(66, 29, 5, 3, TileType.ROYAL_TENT, TileType.ROYAL_TENT);
-        buildHouse(66, 17, 4, 3, TileType.ROYAL_TENT, TileType.ROYAL_TENT);
+        // 4. TABARA REGALA & GARNIZOANA (extrema estica)
+        buildHouse(100, 45, 6, 4, TileType.ROYAL_TENT, TileType.ROYAL_TENT);
+        buildHouse(100, 29, 5, 4, TileType.ROYAL_TENT, TileType.ROYAL_TENT);
+        buildHouse(109, 37, 5, 4, TileType.ROYAL_TENT, TileType.ROYAL_TENT);
     }
 
     private void buildHouse(int x, int y, int w, int h, TileType wall, TileType roof) {
@@ -294,9 +318,9 @@ public class WorldMap implements Disposable {
 
     public String getZoneName(float worldX) {
         int tx = (int) (worldX / TILE_SIZE);
-        if (tx < 21) return "Poiana Vrajitoarei";
-        if (tx < 47) return "Padurea Fermecata";
-        if (tx < 64) return "Satul de la Margine";
+        if (tx < 27) return "Poiana Vrajitoarei";
+        if (tx < 71) return "Padurea Fermecata";
+        if (tx < 96) return "Satul de la Margine";
         return "Tabara Regala";
     }
 

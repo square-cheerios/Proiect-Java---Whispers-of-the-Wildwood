@@ -11,8 +11,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Genereaza si gestioneaza toate sprite-urile pixel-art ale jocului
- * (NPC-uri, animale, plante, potiuni, cazan, stadii de crestere).
+ * Genereaza sprite-uri pixel-art detaliate, cu contur, umbre si lumini.
+ * NOTA Pixmap: y = 0 este SUS, y = height - 1 este JOS!
  */
 public class SpriteLibrary implements Disposable {
     private final Map<String, Texture> textures = new HashMap<>();
@@ -21,22 +21,25 @@ public class SpriteLibrary implements Disposable {
         loadFile("witch", "sprites/witch.png");
         loadFile("king", "sprites/king.png");
 
-        // Sprite-uri pixel-art generate pentru NPC-uri si animale
-        textures.put("apothecary", makeHumanoid(0x2e7d5bff, 0xd8f3dcff, 0x6b3e26ff, false));
-        textures.put("forester", makeHumanoid(0x5c4033ff, 0x2d6a4fff, 0x3b2314ff, true));
+        // NPC-uri detaliate (24x32)
+        textures.put("apothecary", makeApothecarySprite());
+        textures.put("forester", makeForesterSprite());
         textures.put("child", makeChildSprite());
         textures.put("captain", makeGuardSprite());
         textures.put("deer", makeDeerSprite());
+
+        // Animalutul vrajitoarei (pisica neagra/violet cu ochi aurii)
+        textures.put("familiar", makeFamiliarCatSprite());
 
         // Obiecte interactive & unelte
         textures.put("cauldron", makeCauldronSprite());
         textures.put("watering_can", makeWateringCan());
 
         // Plante & ingrediente
-        textures.put("moon_herb", makeHerbSprite(0x60a5faff, 0xe0f2feff));
+        textures.put("moon_herb", makeHerbSprite(0x60a5faff, 0xe0f2feff, 0x1e40afff));
         textures.put("glow_mushroom", makeMushroomItemSprite());
-        textures.put("wind_leaf", makeHerbSprite(0x34d399ff, 0xa7f3d0ff));
-        textures.put("amber_sap", makeCrystalSprite(0xf59e0bff, 0xfef08aff));
+        textures.put("wind_leaf", makeHerbSprite(0x34d399ff, 0xa7f3d0ff, 0x065f46ff));
+        textures.put("amber_sap", makeCrystalSprite(0xf59e0bff, 0xfef08aff, 0x92400eff));
         textures.put("spring_water", makeFlaskSprite(0x38bdf8ff, 0xbae6fdff));
 
         // Seminte & stadii farming
@@ -49,7 +52,6 @@ public class SpriteLibrary implements Disposable {
         textures.put("potion_swift", makeFlaskSprite(0x22d3eeff, 0xfef08aff));
         textures.put("potion_whisper", makeFlaskSprite(0xa855f7ff, 0xf5d0feff));
 
-        // Particula pixel
         textures.put("pixel", makePixel());
     }
 
@@ -96,198 +98,262 @@ public class SpriteLibrary implements Disposable {
         return finish(pm);
     }
 
-    private Texture makeHumanoid(int bodyHex, int trimHex, int hairHex, boolean hood) {
-        Pixmap pm = new Pixmap(16, 22, Pixmap.Format.RGBA8888);
-        // Picioare
-        pm.setColor(new Color(0x3b2a22ff));
-        pm.fillRectangle(5, 0, 2, 4);
-        pm.fillRectangle(9, 0, 2, 4);
-        // Corp
-        pm.setColor(new Color(bodyHex));
-        pm.fillRectangle(4, 4, 8, 8);
-        pm.setColor(new Color(trimHex));
-        pm.fillRectangle(6, 5, 4, 6);
+    private void px(Pixmap pm, int x, int y, int hex) {
+        pm.setColor(new Color(hex));
+        pm.drawPixel(x, y);
+    }
+
+    private void rect(Pixmap pm, int x, int y, int w, int h, int hex) {
+        pm.setColor(new Color(hex));
+        pm.fillRectangle(x, y, w, h);
+    }
+
+    private Texture makeApothecarySprite() {
+        Pixmap pm = new Pixmap(24, 32, Pixmap.Format.RGBA8888);
+        // Contur & batic/par saten (SUS)
+        rect(pm, 7, 3, 10, 4, 0x5c341fff);
+        rect(pm, 6, 5, 12, 5, 0x7c4a2dff);
+        rect(pm, 9, 2, 6, 2, 0xd8f3dcff); // fundita verde deschis
+        // Fata draguta
+        rect(pm, 7, 8, 10, 8, 0xf7cfa8ff);
+        rect(pm, 6, 9, 1, 5, 0x7c4a2dff);
+        rect(pm, 17, 9, 1, 5, 0x7c4a2dff);
+        // Ochi expresivi cu luciu
+        rect(pm, 9, 11, 2, 3, 0x2b1d14ff);
+        rect(pm, 13, 11, 2, 3, 0x2b1d14ff);
+        px(pm, 9, 11, 0xffffffff);
+        px(pm, 13, 11, 0xffffffff);
+        // Obraji rozalii
+        px(pm, 8, 14, 0xf4a29eff);
+        px(pm, 15, 14, 0xf4a29eff);
+        // Rochie verde smarald + sort alb
+        rect(pm, 6, 16, 12, 11, 0x2d6a4fff);
+        rect(pm, 8, 17, 8, 9, 0xd8f3dcff);
+        rect(pm, 7, 20, 10, 2, 0x1b4332ff); // curea
+        rect(pm, 11, 20, 2, 2, 0xe0a938ff); // catarama aurie
         // Maini
-        pm.setColor(new Color(0xf4c7a1ff));
-        pm.fillRectangle(2, 6, 2, 4);
-        pm.fillRectangle(12, 6, 2, 4);
-        // Cap
-        pm.fillRectangle(5, 12, 6, 6);
-        pm.setColor(new Color(0x2b1d14ff));
-        pm.fillRectangle(6, 14, 1, 2);
-        pm.fillRectangle(9, 14, 1, 2);
-        // Par / Gluga
-        pm.setColor(new Color(hood ? trimHex : hairHex));
-        pm.fillRectangle(4, 17, 8, 4);
-        if (!hood) {
-            pm.fillRectangle(4, 14, 1, 4);
-            pm.fillRectangle(11, 14, 1, 4);
-        }
+        rect(pm, 4, 17, 2, 5, 0xf7cfa8ff);
+        rect(pm, 18, 17, 2, 5, 0xf7cfa8ff);
+        // Cizme (JOS)
+        rect(pm, 7, 27, 4, 4, 0x3b2314ff);
+        rect(pm, 13, 27, 4, 4, 0x3b2314ff);
+        return finish(pm);
+    }
+
+    private Texture makeForesterSprite() {
+        Pixmap pm = new Pixmap(24, 32, Pixmap.Format.RGBA8888);
+        // Gluga verde de padurar (SUS)
+        rect(pm, 8, 2, 8, 3, 0x1b4332ff);
+        rect(pm, 6, 4, 12, 6, 0x2d6a4fff);
+        // Fata + barba stufoasa
+        rect(pm, 7, 8, 10, 6, 0xf0c097ff);
+        rect(pm, 9, 10, 2, 2, 0x1f2937ff);
+        rect(pm, 13, 10, 2, 2, 0x1f2937ff);
+        rect(pm, 7, 13, 10, 4, 0x6b4226ff); // barba
+        // Tunica piele + mantie
+        rect(pm, 5, 17, 14, 10, 0x5c4033ff);
+        rect(pm, 7, 17, 10, 9, 0x7f5539ff);
+        rect(pm, 6, 22, 12, 2, 0x3b2314ff);
+        // Maini
+        rect(pm, 3, 18, 2, 5, 0xf0c097ff);
+        rect(pm, 19, 18, 2, 5, 0xf0c097ff);
+        // Cizme (JOS)
+        rect(pm, 7, 27, 4, 4, 0x29170eff);
+        rect(pm, 13, 27, 4, 4, 0x29170eff);
         return finish(pm);
     }
 
     private Texture makeChildSprite() {
-        Pixmap pm = new Pixmap(16, 20, Pixmap.Format.RGBA8888);
-        pm.setColor(new Color(0x4a3525ff));
-        pm.fillRectangle(5, 0, 2, 3);
-        pm.fillRectangle(9, 0, 2, 3);
-        pm.setColor(new Color(0x3b82f6ff));
-        pm.fillRectangle(5, 3, 6, 7);
-        pm.setColor(new Color(0xf4c7a1ff));
-        pm.fillRectangle(3, 5, 2, 3);
-        pm.fillRectangle(11, 5, 2, 3);
-        pm.fillRectangle(5, 10, 6, 5);
-        pm.setColor(new Color(0x2b1d14ff));
-        pm.fillRectangle(6, 12, 1, 2);
-        pm.fillRectangle(9, 12, 1, 2);
-        pm.setColor(new Color(0xfacc15ff));
-        pm.fillRectangle(4, 15, 8, 3);
+        Pixmap pm = new Pixmap(22, 26, Pixmap.Format.RGBA8888);
+        // Par blond ciufulit (SUS)
+        rect(pm, 6, 2, 10, 5, 0xfacc15ff);
+        rect(pm, 5, 4, 12, 3, 0xeab308ff);
+        // Fata draguta
+        rect(pm, 6, 6, 10, 7, 0xf9d5b5ff);
+        rect(pm, 8, 8, 2, 3, 0x1e293bff);
+        rect(pm, 12, 8, 2, 3, 0x1e293bff);
+        px(pm, 8, 8, 0xffffffff);
+        px(pm, 12, 8, 0xffffffff);
+        px(pm, 7, 11, 0xfca5a5ff);
+        px(pm, 14, 11, 0xfca5a5ff);
+        // Tunica albastra + esarfa rosie
+        rect(pm, 7, 13, 8, 2, 0xef4444ff);
+        rect(pm, 6, 15, 10, 7, 0x3b82f6ff);
+        rect(pm, 4, 16, 2, 4, 0xf9d5b5ff);
+        rect(pm, 16, 16, 2, 4, 0xf9d5b5ff);
+        // Pantaloni & ghete (JOS)
+        rect(pm, 7, 22, 3, 3, 0x475569ff);
+        rect(pm, 12, 22, 3, 3, 0x475569ff);
         return finish(pm);
     }
 
     private Texture makeGuardSprite() {
-        Pixmap pm = new Pixmap(16, 22, Pixmap.Format.RGBA8888);
-        pm.setColor(new Color(0x334155ff));
-        pm.fillRectangle(5, 0, 2, 4);
-        pm.fillRectangle(9, 0, 2, 4);
-        pm.setColor(new Color(0x64748bff));
-        pm.fillRectangle(4, 4, 8, 8);
-        pm.setColor(new Color(0xd97706ff));
-        pm.fillRectangle(4, 7, 8, 2);
-        pm.setColor(new Color(0xf4c7a1ff));
-        pm.fillRectangle(5, 12, 6, 5);
-        pm.setColor(new Color(0x94a3b8ff));
-        pm.fillRectangle(4, 16, 8, 4);
-        pm.setColor(new Color(0xdc2626ff));
-        pm.fillRectangle(7, 20, 3, 2);
+        Pixmap pm = new Pixmap(24, 32, Pixmap.Format.RGBA8888);
+        // Pana rosie pe coif (SUS)
+        rect(pm, 10, 1, 4, 4, 0xdc2626ff);
+        // Coif otel
+        rect(pm, 6, 4, 12, 6, 0x94a3b8ff);
+        rect(pm, 7, 5, 10, 2, 0xcbd5e1ff);
+        // Fata serioasa
+        rect(pm, 7, 10, 10, 6, 0xf0c097ff);
+        rect(pm, 8, 11, 3, 1, 0x1e293bff);
+        rect(pm, 13, 11, 3, 1, 0x1e293bff);
+        rect(pm, 9, 12, 2, 2, 0x1e293bff);
+        rect(pm, 13, 12, 2, 2, 0x1e293bff);
+        // Armura + mantie rosie
+        rect(pm, 5, 16, 14, 11, 0x64748bff);
+        rect(pm, 7, 17, 10, 7, 0x94a3b8ff);
+        rect(pm, 6, 21, 12, 2, 0xd97706ff); // centura aurie
+        rect(pm, 3, 17, 2, 5, 0x94a3b8ff);
+        rect(pm, 19, 17, 2, 5, 0x94a3b8ff);
+        // Cizme (JOS)
+        rect(pm, 7, 27, 4, 4, 0x1e293bff);
+        rect(pm, 13, 27, 4, 4, 0x1e293bff);
         return finish(pm);
     }
 
     private Texture makeDeerSprite() {
+        Pixmap pm = new Pixmap(28, 28, Pixmap.Format.RGBA8888);
+        // Coarne aurii (SUS)
+        rect(pm, 16, 1, 2, 6, 0xe0a938ff);
+        rect(pm, 22, 1, 2, 6, 0xe0a938ff);
+        rect(pm, 14, 2, 3, 2, 0xfef08aff);
+        rect(pm, 23, 2, 3, 2, 0xfef08aff);
+        // Cap + urechi
+        rect(pm, 16, 7, 8, 6, 0xc27c44ff);
+        rect(pm, 22, 9, 4, 3, 0xd99b66ff);
+        px(pm, 25, 10, 0x1e293bff); // nas
+        px(pm, 19, 9, 0x38bdf8ff);  // ochi magic albastru
+        // Gat & corp
+        rect(pm, 15, 12, 5, 6, 0xb4733eff);
+        rect(pm, 5, 14, 14, 7, 0xb4733eff);
+        rect(pm, 7, 15, 10, 3, 0xc27c44ff);
+        // Pete luminoase pe spate
+        rect(pm, 8, 15, 2, 2, 0xfef08aff);
+        rect(pm, 12, 16, 2, 2, 0xfef08aff);
+        // Coada mica
+        rect(pm, 3, 14, 2, 3, 0xfef3c7ff);
+        // Picioare (JOS)
+        rect(pm, 6, 21, 2, 6, 0x784b2aff);
+        rect(pm, 10, 21, 2, 6, 0x784b2aff);
+        rect(pm, 15, 21, 2, 6, 0x784b2aff);
+        return finish(pm);
+    }
+
+    private Texture makeFamiliarCatSprite() {
         Pixmap pm = new Pixmap(20, 20, Pixmap.Format.RGBA8888);
-        // Picioare
-        pm.setColor(new Color(0x784b2aff));
-        pm.fillRectangle(4, 0, 2, 6);
-        pm.fillRectangle(13, 0, 2, 6);
-        // Corp
-        pm.setColor(new Color(0xb4733eff));
-        pm.fillRectangle(4, 5, 11, 6);
-        // Gat si cap
-        pm.fillRectangle(13, 9, 4, 6);
-        pm.fillRectangle(14, 12, 5, 4);
-        // Pete magice aurii pe spate
-        pm.setColor(new Color(0xfef08aff));
-        pm.fillRectangle(6, 9, 2, 1);
-        pm.fillRectangle(9, 8, 2, 1);
-        // Coarne luminoase
-        pm.setColor(new Color(0xe0a938ff));
-        pm.fillRectangle(14, 16, 1, 3);
-        pm.fillRectangle(17, 16, 1, 3);
-        pm.fillRectangle(13, 18, 2, 1);
-        pm.fillRectangle(17, 18, 2, 1);
+        // Urechi ascutite (SUS)
+        rect(pm, 5, 2, 3, 4, 0x2e1065ff);
+        rect(pm, 12, 2, 3, 4, 0x2e1065ff);
+        px(pm, 6, 4, 0xf472b6ff);
+        px(pm, 13, 4, 0xf472b6ff);
+        // Cap pisica neagra-violet
+        rect(pm, 5, 5, 10, 7, 0x1e1b4bff);
+        // Ochi aurii stralucitori
+        rect(pm, 7, 8, 2, 2, 0xfacc15ff);
+        rect(pm, 11, 8, 2, 2, 0xfacc15ff);
+        px(pm, 9, 10, 0xf472b6ff); // nas roz
+        // Zgarda aurie cu medalion
+        rect(pm, 6, 12, 8, 2, 0xe0a938ff);
+        px(pm, 9, 13, 0x38bdf8ff);
+        // Corp & codita
+        rect(pm, 6, 14, 8, 4, 0x1e1b4bff);
+        rect(pm, 2, 11, 3, 2, 0x312e81ff);
+        rect(pm, 3, 13, 3, 3, 0x1e1b4bff);
+        // Labute (JOS)
+        rect(pm, 6, 18, 2, 2, 0x4c1d95ff);
+        rect(pm, 12, 18, 2, 2, 0x4c1d95ff);
         return finish(pm);
     }
 
     private Texture makeCauldronSprite() {
-        Pixmap pm = new Pixmap(20, 20, Pixmap.Format.RGBA8888);
-        pm.setColor(new Color(0x27272aff));
-        pm.fillCircle(10, 8, 7);
-        pm.fillRectangle(4, 10, 12, 4);
-        pm.setColor(new Color(0x52525bff));
-        pm.fillRectangle(3, 13, 14, 2);
-        // Lichid magic violet
-        pm.setColor(new Color(0xa855f7ff));
-        pm.fillRectangle(5, 14, 10, 2);
-        pm.setColor(new Color(0xf5d0feff));
-        pm.fillRectangle(7, 17, 2, 2);
-        pm.fillRectangle(11, 16, 2, 2);
+        Pixmap pm = new Pixmap(24, 24, Pixmap.Format.RGBA8888);
+        // Bule magice (SUS)
+        rect(pm, 8, 2, 2, 2, 0xf5d0feff);
+        rect(pm, 13, 4, 2, 2, 0xd8b4feff);
+        // Margine & lichid violet
+        rect(pm, 4, 7, 16, 3, 0x52525bff);
+        rect(pm, 6, 8, 12, 2, 0xa855f7ff);
+        // Corp cazan
+        rect(pm, 4, 10, 16, 10, 0x27272aff);
+        rect(pm, 6, 12, 4, 5, 0x3f3f46ff); // luciu metalic
+        // Picioare (JOS)
+        rect(pm, 5, 20, 3, 3, 0x18181bff);
+        rect(pm, 16, 20, 3, 3, 0x18181bff);
         return finish(pm);
     }
 
     private Texture makeWateringCan() {
         Pixmap pm = new Pixmap(16, 16, Pixmap.Format.RGBA8888);
-        pm.setColor(new Color(0x60a5faff));
-        pm.fillRectangle(4, 3, 7, 7);
-        pm.fillRectangle(11, 6, 4, 2);
-        pm.setColor(new Color(0x93c5fdff));
-        pm.fillRectangle(5, 10, 5, 3);
+        rect(pm, 5, 3, 5, 2, 0x93c5fdff); // maner SUS
+        rect(pm, 4, 5, 7, 8, 0x3b82f6ff); // corp
+        rect(pm, 11, 7, 4, 2, 0x60a5faff); // cioc
+        px(pm, 14, 6, 0xbae6fdff);
         return finish(pm);
     }
 
-    private Texture makeHerbSprite(int mainHex, int tipHex) {
+    private Texture makeHerbSprite(int mainHex, int tipHex, int darkHex) {
         Pixmap pm = new Pixmap(16, 16, Pixmap.Format.RGBA8888);
-        pm.setColor(new Color(mainHex));
-        pm.fillRectangle(7, 2, 2, 10);
-        pm.fillRectangle(4, 6, 3, 4);
-        pm.fillRectangle(9, 7, 3, 4);
-        pm.setColor(new Color(tipHex));
-        pm.fillRectangle(6, 11, 4, 3);
+        rect(pm, 6, 2, 4, 3, tipHex); // varf SUS
+        rect(pm, 4, 5, 3, 4, mainHex);
+        rect(pm, 9, 5, 3, 4, mainHex);
+        rect(pm, 7, 5, 2, 9, darkHex); // tulpina JOS
         return finish(pm);
     }
 
     private Texture makeMushroomItemSprite() {
         Pixmap pm = new Pixmap(16, 16, Pixmap.Format.RGBA8888);
-        pm.setColor(new Color(0xe2e8f0ff));
-        pm.fillRectangle(6, 2, 4, 6);
-        pm.setColor(new Color(0xa855f7ff));
-        pm.fillCircle(8, 10, 5);
-        pm.setColor(new Color(0xf5d0feff));
-        pm.fillRectangle(5, 11, 2, 2);
-        pm.fillRectangle(9, 9, 2, 2);
+        // Palarie ciuperca (SUS)
+        rect(pm, 4, 3, 8, 4, 0xa855f7ff);
+        rect(pm, 3, 5, 10, 3, 0x9333eaff);
+        rect(pm, 5, 4, 2, 2, 0xf5d0feff);
+        rect(pm, 9, 5, 2, 2, 0xf5d0feff);
+        // Picior (JOS)
+        rect(pm, 6, 8, 4, 6, 0xe2e8f0ff);
         return finish(pm);
     }
 
-    private Texture makeCrystalSprite(int baseHex, int shineHex) {
+    private Texture makeCrystalSprite(int baseHex, int shineHex, int darkHex) {
         Pixmap pm = new Pixmap(16, 16, Pixmap.Format.RGBA8888);
-        pm.setColor(new Color(baseHex));
-        pm.fillRectangle(5, 3, 6, 9);
-        pm.fillRectangle(6, 12, 4, 2);
-        pm.setColor(new Color(shineHex));
-        pm.fillRectangle(6, 5, 2, 6);
+        rect(pm, 6, 2, 4, 2, shineHex);
+        rect(pm, 5, 4, 6, 9, baseHex);
+        rect(pm, 6, 5, 2, 6, shineHex);
+        rect(pm, 5, 12, 6, 2, darkHex);
         return finish(pm);
     }
 
     private Texture makeFlaskSprite(int liquidHex, int glowHex) {
         Pixmap pm = new Pixmap(16, 16, Pixmap.Format.RGBA8888);
-        pm.setColor(new Color(0xcbd5e1ff));
-        pm.fillRectangle(6, 11, 4, 3);
-        pm.setColor(new Color(0x92400eff));
-        pm.fillRectangle(7, 14, 2, 1);
-        pm.setColor(new Color(liquidHex));
-        pm.fillCircle(8, 6, 5);
-        pm.setColor(new Color(glowHex));
-        pm.fillRectangle(6, 6, 2, 3);
+        rect(pm, 7, 2, 2, 2, 0x92400eff); // dop SUS
+        rect(pm, 6, 4, 4, 2, 0xcbd5e1ff); // gat sticla
+        rect(pm, 4, 6, 8, 7, liquidHex);  // corp sticla
+        rect(pm, 5, 13, 6, 1, liquidHex);
+        rect(pm, 5, 7, 2, 3, glowHex);    // luciu
         return finish(pm);
     }
 
     private Texture makeSeedSprite() {
         Pixmap pm = new Pixmap(16, 16, Pixmap.Format.RGBA8888);
-        pm.setColor(new Color(0x92400eff));
-        pm.fillCircle(8, 7, 3);
-        pm.setColor(new Color(0xd97706ff));
-        pm.fillRectangle(7, 7, 2, 3);
+        rect(pm, 7, 5, 2, 3, 0xd97706ff);
+        rect(pm, 5, 7, 6, 5, 0x92400eff);
         return finish(pm);
     }
 
     private Texture makeSproutSprite() {
         Pixmap pm = new Pixmap(16, 16, Pixmap.Format.RGBA8888);
-        pm.setColor(new Color(0x22c55eff));
-        pm.fillRectangle(7, 3, 2, 6);
-        pm.fillRectangle(5, 7, 2, 2);
-        pm.fillRectangle(9, 8, 2, 2);
+        rect(pm, 4, 6, 3, 2, 0x4ade80ff);
+        rect(pm, 9, 5, 3, 2, 0x22c55eff);
+        rect(pm, 7, 7, 2, 6, 0x16a34aff);
         return finish(pm);
     }
 
     private Texture makeMatureCropSprite() {
         Pixmap pm = new Pixmap(16, 16, Pixmap.Format.RGBA8888);
-        pm.setColor(new Color(0x16a34aff));
-        pm.fillRectangle(7, 2, 2, 9);
-        pm.fillRectangle(4, 5, 3, 3);
-        pm.fillRectangle(9, 6, 3, 3);
-        pm.setColor(new Color(0xc084fcff));
-        pm.fillCircle(8, 12, 3);
-        pm.setColor(new Color(0xfef08aff));
-        pm.fillRectangle(7, 11, 2, 2);
+        rect(pm, 6, 2, 4, 4, 0xc084fcff); // floare SUS
+        rect(pm, 7, 3, 2, 2, 0xfef08aff);
+        rect(pm, 4, 7, 3, 3, 0x22c55eff);
+        rect(pm, 9, 8, 3, 3, 0x22c55eff);
+        rect(pm, 7, 6, 2, 8, 0x15803dff); // tulpina JOS
         return finish(pm);
     }
 

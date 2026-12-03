@@ -1,13 +1,15 @@
 [
   {
     "id": "q_apothecary_mushrooms",
-    "title": "Ciuperci pentru Apotecara",
-    "description": "Culege 2 Ciuperci Luminoase din padure si vorbeste cu Elena in sat.",
+    "chapter": "Capitolul I - Umbra Coroanei",
+    "title": "Leacuri pentru Sat",
+    "description": "Culege 2 Ciuperci Luminoase din padure si du-le Apotecarei Elena in sat (est).",
     "requiredItem": "GLOW_MUSHROOM",
     "requiredCount": 2
   },
   {
     "id": "q_brew_whisper",
+    "chapter": "Capitolul II - Secretul Padurii",
     "title": "Infuzia Soaptelor",
     "description": "Prepara Infuzia Soaptelor la Cazanul de langa casuta (tasta C).",
     "requiredItem": "WHISPER_POTION",
@@ -15,15 +17,17 @@
   },
   {
     "id": "q_talk_deer",
-    "title": "Vocea Padurii",
-    "description": "Bea Infuzia Soaptelor (tasta F) si vorbeste cu Cerbul din padure.",
+    "chapter": "Capitolul III - Vocea Straveche",
+    "title": "Adevarul Cerbului",
+    "description": "Bea Infuzia Soaptelor (tasta F) si vorbeste cu Cerbul Stravechi in sudul padurii.",
     "requiredItem": "",
     "requiredCount": 0
   },
   {
     "id": "q_royal_decision",
+    "chapter": "Capitolul IV - Judecata Wildwood",
     "title": "Soarta Padurii",
-    "description": "Infrunta-l pe Regele Aldric la tabara regala din est si alege tabara.",
+    "description": "Infrunta-l pe Regele Aldric la Tabara Regala (extrema estica) si decide finalul.",
     "requiredItem": "",
     "requiredCount": 0
   }

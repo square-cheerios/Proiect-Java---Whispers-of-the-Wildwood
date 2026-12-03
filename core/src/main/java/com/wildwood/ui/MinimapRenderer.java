@@ -14,22 +14,21 @@ import com.wildwood.world.WorldMap;
 import java.util.List;
 
 /**
- * Randeaza un minimap live (coltul dreapta-jos) al lumii 80x50,
- * cu pozitia jucatorului si a NPC-urilor.
+ * Minimap live in coltul dreapta-jos pentru lumea 120x80.
  */
 public class MinimapRenderer implements Disposable {
-    private static final int SCALE = 2; // 80*2 = 160px, 50*2 = 100px
+    private static final float DRAW_W = 180f;
+    private static final float DRAW_H = 120f;
     private final Texture mapTexture;
     private final Texture dotTexture;
 
     public MinimapRenderer(WorldMap map) {
-        Pixmap pm = new Pixmap(WorldMap.MAP_WIDTH * SCALE, WorldMap.MAP_HEIGHT * SCALE, Pixmap.Format.RGBA8888);
+        Pixmap pm = new Pixmap(WorldMap.MAP_WIDTH, WorldMap.MAP_HEIGHT, Pixmap.Format.RGBA8888);
         for (int x = 0; x < WorldMap.MAP_WIDTH; x++) {
             for (int y = 0; y < WorldMap.MAP_HEIGHT; y++) {
                 pm.setColor(colorFor(map.getTileAt(x, y)));
-                // In Pixmap Y=0 este sus, deci inversam Y pentru orientare corecta
-                int py = (WorldMap.MAP_HEIGHT - 1 - y) * SCALE;
-                pm.fillRectangle(x * SCALE, py, SCALE, SCALE);
+                int py = WorldMap.MAP_HEIGHT - 1 - y;
+                pm.drawPixel(x, py);
             }
         }
         mapTexture = new Texture(pm);
@@ -62,23 +61,23 @@ public class MinimapRenderer implements Disposable {
     }
 
     public void render(SpriteBatch batch, float screenX, float screenY, Player player, List<Npc> npcs) {
-        float w = WorldMap.MAP_WIDTH * SCALE;
-        float h = WorldMap.MAP_HEIGHT * SCALE;
-
         batch.setColor(0.05f, 0.04f, 0.1f, 0.9f);
-        batch.draw(dotTexture, screenX - 3, screenY - 3, w + 6, h + 6);
+        batch.draw(dotTexture, screenX - 3, screenY - 3, DRAW_W + 6, DRAW_H + 6);
         batch.setColor(Color.WHITE);
-        batch.draw(mapTexture, screenX, screenY, w, h);
+        batch.draw(mapTexture, screenX, screenY, DRAW_W, DRAW_H);
+
+        float sx = DRAW_W / (WorldMap.MAP_WIDTH * GameConfig.TILE_SIZE);
+        float sy = DRAW_H / (WorldMap.MAP_HEIGHT * GameConfig.TILE_SIZE);
 
         for (Npc npc : npcs) {
-            float nx = screenX + (npc.getCenterX() / GameConfig.TILE_SIZE) * SCALE;
-            float ny = screenY + (npc.getCenterY() / GameConfig.TILE_SIZE) * SCALE;
+            float nx = screenX + npc.getCenterX() * sx;
+            float ny = screenY + npc.getCenterY() * sy;
             batch.setColor("king".equals(npc.getId()) ? new Color(0xfacc15ff) : new Color(0x38bdf8ff));
             batch.draw(dotTexture, nx - 2, ny - 2, 4, 4);
         }
 
-        float px = screenX + (player.getCenterX() / GameConfig.TILE_SIZE) * SCALE;
-        float py = screenY + (player.getCenterY() / GameConfig.TILE_SIZE) * SCALE;
+        float px = screenX + player.getCenterX() * sx;
+        float py = screenY + player.getCenterY() * sy;
         batch.setColor(new Color(0xe879f9ff));
         batch.draw(dotTexture, px - 2.5f, py - 2.5f, 5, 5);
         batch.setColor(Color.WHITE);

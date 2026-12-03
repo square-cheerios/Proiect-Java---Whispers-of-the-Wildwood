@@ -100,6 +100,10 @@ public class Player extends Entity {
         return health;
     }
 
+    public void setHealth(int health) {
+        this.health = Math.max(0, Math.min(100, health));
+    }
+
     public void heal(int amount) {
         health = Math.min(100, health + amount);
     }

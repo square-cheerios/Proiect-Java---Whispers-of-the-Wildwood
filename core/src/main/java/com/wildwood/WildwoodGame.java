@@ -2,16 +2,16 @@ package com.wildwood;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.wildwood.screens.GameScreen;
+import com.wildwood.screens.MainMenuScreen;
 
-/** Main libGDX Game entry point. */
+/** Punctul principal de intrare libGDX (porneste pe Meniul Principal). */
 public class WildwoodGame extends Game {
     public SpriteBatch batch;
 
     @Override
     public void create() {
         batch = new SpriteBatch();
-        setScreen(new GameScreen(this));
+        setScreen(new MainMenuScreen(this));
     }
 
     @Override

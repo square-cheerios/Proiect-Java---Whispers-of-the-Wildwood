@@ -8,3 +8,4 @@ bin/
 *.log
 hs_err_pid*.log
 assets/savegame.json
+assets/save_slot_*.json

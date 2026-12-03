@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import com.wildwood.WildwoodGame;
 import com.wildwood.alchemy.PotionSystem;
 import com.wildwood.config.GameConfig;
+import com.wildwood.entities.Entity;
 import com.wildwood.entities.Npc;
 import com.wildwood.entities.Player;
 import com.wildwood.graphics.ParticleSystem;
@@ -24,6 +25,7 @@ import com.wildwood.narrative.QuestManager;
 import com.wildwood.narrative.SaveManager;
 import com.wildwood.narrative.StoryState;
 import com.wildwood.ui.HudRenderer;
+import com.wildwood.ui.MinimapRenderer;
 import com.wildwood.world.DayNightSystem;
 import com.wildwood.world.FarmingSystem;
 import com.wildwood.world.Forageable;
@@ -32,19 +34,22 @@ import com.wildwood.world.WorldMap;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 /**
- * Ecranul principal al jocului: open-world, farming, colectare, potiuni,
- * ciclul zi/noapte, 6 NPC-uri/animale, quest-uri si 3 finaluri.
+ * Ecranul principal v2: open-world generat pe baza de seed, minimap live,
+ * farming, potiuni, 6 NPC-uri/animale, somn la casuta, meniu pauza (3 sloturi) si 3 finaluri.
  */
 public class GameScreen extends ScreenAdapter {
     private final WildwoodGame game;
+    private final long worldSeed;
     private final OrthographicCamera camera;
     private final Viewport viewport;
 
     private final SpriteLibrary sprites;
     private final ParticleSystem particles;
     private final WorldMap worldMap;
+    private final MinimapRenderer minimap;
     private final FarmingSystem farming;
     private final DayNightSystem dayNight;
     private final Inventory inventory;
@@ -58,22 +63,26 @@ public class GameScreen extends ScreenAdapter {
     private final List<Npc> npcs = new ArrayList<>();
     private final List<Forageable> forageables = new ArrayList<>();
     private final Vector2 cauldronPos = new Vector2(12.5f * GameConfig.TILE_SIZE, 28.5f * GameConfig.TILE_SIZE);
+    private final Vector2 cottageDoorPos = new Vector2(9.5f * GameConfig.TILE_SIZE, 28.5f * GameConfig.TILE_SIZE);
 
     private boolean showCrafting = false;
     private boolean showAllQuests = false;
+    private boolean showPauseMenu = false;
     private String statusToast = null;
     private float toastTimer = 0f;
     private float totalTime = 0f;
     private float fireflyTimer = 0f;
 
-    public GameScreen(WildwoodGame game) {
+    public GameScreen(WildwoodGame game, long worldSeed, int loadSlot) {
         this.game = game;
+        this.worldSeed = worldSeed;
         this.camera = new OrthographicCamera();
         this.viewport = new FitViewport(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT, camera);
 
         this.sprites = new SpriteLibrary();
         this.particles = new ParticleSystem();
-        this.worldMap = new WorldMap();
+        this.worldMap = new WorldMap(worldSeed);
+        this.minimap = new MinimapRenderer(worldMap);
         this.farming = new FarmingSystem();
         this.dayNight = new DayNightSystem();
         this.inventory = new Inventory();
@@ -85,7 +94,15 @@ public class GameScreen extends ScreenAdapter {
 
         this.player = new Player(sprites.get("witch"), 9 * GameConfig.TILE_SIZE, 26 * GameConfig.TILE_SIZE);
         spawnNpcs();
-        spawnForageables();
+        spawnProceduralForageables(worldSeed);
+
+        if (loadSlot >= 1 && loadSlot <= GameConfig.MAX_SAVE_SLOTS) {
+            if (SaveManager.load(loadSlot, player, inventory, storyState, dayNight, questManager)) {
+                showToast("Salvare incarcata din Slot " + loadSlot + "!");
+            }
+        } else {
+            showToast("Lume generata cu seed: " + worldSeed);
+        }
         snapCameraToPlayer();
     }
 
@@ -104,21 +121,24 @@ public class GameScreen extends ScreenAdapter {
                 sprites.get("king"), 68 * GameConfig.TILE_SIZE, 26 * GameConfig.TILE_SIZE, 32f, 42f, Npc.Attitude.NEUTRAL));
     }
 
-    private void spawnForageables() {
-        int[][] mushrooms = {{18, 18}, {24, 34}, {29, 19}, {38, 33}, {41, 14}, {31, 28}};
-        for (int[] p : mushrooms) forageables.add(new Forageable(ItemType.GLOW_MUSHROOM, p[0], p[1]));
-
-        int[][] herbs = {{12, 20}, {22, 27}, {34, 38}, {43, 28}, {15, 35}};
-        for (int[] p : herbs) forageables.add(new Forageable(ItemType.MOON_HERB, p[0], p[1]));
-
-        int[][] leaves = {{27, 24}, {36, 15}, {44, 34}, {20, 38}};
-        for (int[] p : leaves) forageables.add(new Forageable(ItemType.WIND_LEAF, p[0], p[1]));
-
-        int[][] sap = {{37, 26}, {39, 20}, {42, 31}};
-        for (int[] p : sap) forageables.add(new Forageable(ItemType.AMBER_SAP, p[0], p[1]));
-
-        int[][] water = {{22, 14}, {25, 14}, {6, 19}};
-        for (int[] p : water) forageables.add(new Forageable(ItemType.SPRING_WATER, p[0], p[1]));
+    private void spawnProceduralForageables(long seed) {
+        Random rng = new Random(seed ^ 0x9E3779B97F4A7C15L);
+        ItemType[] types = {
+                ItemType.GLOW_MUSHROOM, ItemType.GLOW_MUSHROOM,
+                ItemType.MOON_HERB, ItemType.MOON_HERB,
+                ItemType.WIND_LEAF, ItemType.AMBER_SAP, ItemType.SPRING_WATER
+        };
+        int placed = 0;
+        int attempts = 0;
+        while (placed < 24 && attempts < 300) {
+            attempts++;
+            int tx = 11 + rng.nextInt(34);
+            int ty = 6 + rng.nextInt(38);
+            if (!worldMap.isSolid(tx, ty) && worldMap.getTileAt(tx, ty) != TileType.SOIL) {
+                forageables.add(new Forageable(types[placed % types.length], tx, ty));
+                placed++;
+            }
+        }
     }
 
     @Override
@@ -131,10 +151,17 @@ public class GameScreen extends ScreenAdapter {
 
         if (storyState.getEnding() != StoryState.EndingType.NONE) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
-                game.setScreen(new GameScreen(game));
+                game.setScreen(new GameScreen(game, worldSeed, -1));
                 dispose();
                 return;
             }
+            if (Gdx.input.isKeyJustPressed(Input.Keys.M)) {
+                game.setScreen(new MainMenuScreen(game));
+                dispose();
+                return;
+            }
+        } else if (showPauseMenu) {
+            handlePauseInput();
         } else {
             updateWorld(delta);
         }
@@ -147,8 +174,6 @@ public class GameScreen extends ScreenAdapter {
 
         worldMap.render(game.batch);
         farming.render(game.batch, sprites);
-
-        // Cazanul vrajitoarei
         game.batch.draw(sprites.get("cauldron"), cauldronPos.x, cauldronPos.y, 28, 28);
 
         for (Forageable f : forageables) {
@@ -158,7 +183,6 @@ public class GameScreen extends ScreenAdapter {
         renderEntitiesSorted();
         particles.render(game.batch, sprites.get("pixel"));
 
-        // Overlay ciclu zi/noapte peste lumea jocului
         Color ambient = dayNight.getAmbientOverlayColor();
         if (ambient.a > 0.01f) {
             game.batch.setColor(ambient);
@@ -170,9 +194,12 @@ public class GameScreen extends ScreenAdapter {
         hudRenderer.render(
                 game.batch,
                 sprites,
+                minimap,
                 player,
+                npcs,
                 inventory,
                 dayNight,
+                worldSeed,
                 worldMap.getZoneName(player.getCenterX()),
                 buildInteractPrompt(),
                 dialogueManager,
@@ -181,15 +208,36 @@ public class GameScreen extends ScreenAdapter {
                 potionSystem,
                 showCrafting,
                 showAllQuests,
+                showPauseMenu,
                 statusToast
         );
     }
 
+    private void handlePauseInput() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            showPauseMenu = false;
+            return;
+        }
+        for (int s = 1; s <= GameConfig.MAX_SAVE_SLOTS; s++) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + (s - 1))) {
+                SaveManager.save(s, worldSeed, worldMap.getZoneName(player.getCenterX()),
+                        player, inventory, storyState, dayNight, questManager);
+                showToast("Salvat in Slot " + s + "!");
+                showPauseMenu = false;
+                return;
+            }
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.M)) {
+            game.setScreen(new MainMenuScreen(game));
+            dispose();
+        }
+    }
+
     private void renderEntitiesSorted() {
-        List<com.wildwood.entities.Entity> all = new ArrayList<>(npcs);
+        List<Entity> all = new ArrayList<>(npcs);
         all.add(player);
         all.sort((a, b) -> Float.compare(b.getCenterY(), a.getCenterY()));
-        for (com.wildwood.entities.Entity e : all) {
+        for (Entity e : all) {
             e.render(game.batch);
         }
     }
@@ -203,7 +251,6 @@ public class GameScreen extends ScreenAdapter {
         for (Forageable f : forageables) f.update(delta);
         for (Npc npc : npcs) npc.update(delta, player);
 
-        // Licurici seara/noaptea si scantei la cazan
         fireflyTimer += delta;
         if (fireflyTimer >= 0.35f) {
             fireflyTimer = 0f;
@@ -225,18 +272,6 @@ public class GameScreen extends ScreenAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) {
             showAllQuests = !showAllQuests;
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F5)) {
-            SaveManager.save(player, inventory, storyState, dayNight, questManager);
-            showToast("Joc salvat in savegame.json!");
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F9)) {
-            if (SaveManager.load(player, inventory, storyState, dayNight, questManager)) {
-                snapCameraToPlayer();
-                showToast("Salvare incarcata!");
-            } else {
-                showToast("Nu exista salvare anterioara.");
-            }
-        }
 
         if (dialogueManager.isActive()) {
             player.stopMoving(delta);
@@ -250,7 +285,16 @@ public class GameScreen extends ScreenAdapter {
             return;
         }
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.C) || (showCrafting && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            if (showCrafting) {
+                showCrafting = false;
+            } else {
+                showPauseMenu = true;
+            }
+            return;
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.C)) {
             showCrafting = !showCrafting;
             return;
         }
@@ -272,7 +316,6 @@ public class GameScreen extends ScreenAdapter {
             return;
         }
 
-        // Selectie hotbar 1-9
         for (int i = 0; i < 9; i++) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + i)) {
                 inventory.setSelectedIndex(i);
@@ -281,12 +324,9 @@ public class GameScreen extends ScreenAdapter {
 
         player.update(delta, worldMap, npcs);
 
-        // Folosire obiect / Farming (F)
         if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
             handleUseOrFarm();
         }
-
-        // Interactiune contextuala (E / Space)
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
             handleInteract();
         }
@@ -313,7 +353,7 @@ public class GameScreen extends ScreenAdapter {
                 showToast("Elixir Pas Iute activat (25s)!");
             } else if (sel.type == ItemType.WHISPER_POTION) {
                 player.activateWhisper(45f);
-                showToast("Infuzia Soaptelor activata! Poti vorbi cu Cerbul.");
+                showToast("Infuzia Soaptelor activata!");
             }
             inventory.removeItem(sel.type, 1);
             particles.spawnMagicBurst(player.getCenterX(), player.getCenterY(), Color.CYAN, 16);
@@ -321,7 +361,6 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void handleInteract() {
-        // 1. Cules plante din jur
         for (Forageable f : forageables) {
             if (f.isPlayerNear(player)) {
                 if (inventory.addItem(f.itemType, 1)) {
@@ -334,7 +373,6 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
-        // 2. Farming cu E daca esti pe sol
         int tx = player.getTileX();
         int ty = player.getTileY();
         if (worldMap.getTileAt(tx, ty) == TileType.SOIL) {
@@ -345,13 +383,19 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
-        // 3. Cazan
         if (isNearCauldron()) {
             showCrafting = true;
             return;
         }
 
-        // 4. NPC-uri si animale
+        if (isNearCottageDoor()) {
+            dayNight.setState(dayNight.getDay() + 1, 0.12f);
+            farming.advanceNightGrowth();
+            player.heal(100);
+            showToast("Ai dormit pana dimineata (Ziua " + dayNight.getDay() + "). Plantele udate au crescut!");
+            return;
+        }
+
         Npc near = getNearestNpc();
         if (near != null) {
             if ("deer".equals(near.getId()) && !player.isWhisperActive()) {
@@ -367,6 +411,7 @@ public class GameScreen extends ScreenAdapter {
             if (f.isPlayerNear(player)) return "[E] Culege " + f.itemType.getDisplayName();
         }
         if (isNearCauldron()) return "[E / C] Foloseste Cazanul de Potiuni";
+        if (isNearCottageDoor()) return "[E] Dormi in casuta (urmatoarea zi)";
         Npc near = getNearestNpc();
         if (near != null) return "[E] Vorbeste cu " + near.getName();
         if (worldMap.getTileAt(player.getTileX(), player.getTileY()) == TileType.SOIL) {
@@ -381,6 +426,12 @@ public class GameScreen extends ScreenAdapter {
         return (dx * dx + dy * dy) <= (48f * 48f);
     }
 
+    private boolean isNearCottageDoor() {
+        float dx = player.getCenterX() - cottageDoorPos.x;
+        float dy = player.getCenterY() - cottageDoorPos.y;
+        return (dx * dx + dy * dy) <= (44f * 44f);
+    }
+
     private Npc getNearestNpc() {
         for (Npc npc : npcs) {
             if (npc.isPlayerNear(player)) return npc;
@@ -390,7 +441,7 @@ public class GameScreen extends ScreenAdapter {
 
     private void showToast(String msg) {
         statusToast = msg;
-        toastTimer = 2.6f;
+        toastTimer = 2.8f;
     }
 
     private void snapCameraToPlayer() {
@@ -425,6 +476,7 @@ public class GameScreen extends ScreenAdapter {
         sprites.dispose();
         particles.dispose();
         worldMap.dispose();
+        minimap.dispose();
         player.dispose();
         for (Npc npc : npcs) npc.dispose();
         hudRenderer.dispose();

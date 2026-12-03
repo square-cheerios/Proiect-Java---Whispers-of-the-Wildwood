@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.Disposable;
 import com.wildwood.alchemy.PotionSystem;
+import com.wildwood.entities.Npc;
 import com.wildwood.entities.Player;
 import com.wildwood.graphics.SpriteLibrary;
 import com.wildwood.items.Inventory;
@@ -21,8 +22,8 @@ import com.wildwood.world.DayNightSystem;
 import java.util.List;
 
 /**
- * Interfata HUD completa: bara de stare, quest tracker, hotbar 1-9,
- * meniu crafting potiuni, dialog si ecran de final.
+ * Interfata HUD v2: bara de stare + energie, minimap live, quest tracker,
+ * hotbar 1-9, meniu crafting, meniu pauza (ESC), dialog si ecran final.
  */
 public class HudRenderer implements Disposable {
     private final OrthographicCamera uiCamera;
@@ -47,9 +48,12 @@ public class HudRenderer implements Disposable {
     public void render(
             SpriteBatch batch,
             SpriteLibrary sprites,
+            MinimapRenderer minimap,
             Player player,
+            List<Npc> npcs,
             Inventory inv,
             DayNightSystem dayNight,
+            long worldSeed,
             String zoneName,
             String interactPrompt,
             DialogueManager dialogue,
@@ -58,6 +62,7 @@ public class HudRenderer implements Disposable {
             PotionSystem potions,
             boolean showCrafting,
             boolean showAllQuests,
+            boolean showPauseMenu,
             String statusToast
     ) {
         float w = uiCamera.viewportWidth;
@@ -68,19 +73,26 @@ public class HudRenderer implements Disposable {
         shapes.setProjectionMatrix(uiCamera.combined);
         shapes.begin(ShapeRenderer.ShapeType.Filled);
 
-        // Panou stanga-sus (Zi, Zona, Galbeni, Indicatori)
-        shapes.setColor(0.08f, 0.06f, 0.14f, 0.80f);
-        shapes.rect(14, h - 98, 470, 84);
+        // Panou stanga-sus (Zi, Zona, Seed, Galbeni, Energie)
+        shapes.setColor(0.08f, 0.06f, 0.14f, 0.84f);
+        shapes.rect(14, h - 114, 510, 100);
+
+        // Bara energie
+        shapes.setColor(0.18f, 0.12f, 0.25f, 1f);
+        shapes.rect(26, h - 104, 180, 10);
+        shapes.setColor(0.28f, 0.85f, 0.48f, 1f);
+        shapes.rect(26, h - 104, 180f * (player.getHealth() / 100f), 10);
 
         // Panou dreapta-sus (Misiuni)
-        float questBoxH = showAllQuests ? 190 : 76;
+        float questBoxH = showAllQuests ? 200 : 76;
+        shapes.setColor(0.08f, 0.06f, 0.14f, 0.84f);
         shapes.rect(w - 434, h - 14 - questBoxH, 420, questBoxH);
 
         // Hotbar jos (9 sloturi)
         float hotbarW = 9 * 54 + 12;
         float hotbarX = (w - hotbarW) / 2f;
-        if (!dialogue.isActive() && story.getEnding() == StoryState.EndingType.NONE) {
-            shapes.setColor(0.08f, 0.06f, 0.14f, 0.85f);
+        if (!dialogue.isActive() && !showPauseMenu && story.getEnding() == StoryState.EndingType.NONE) {
+            shapes.setColor(0.08f, 0.06f, 0.14f, 0.86f);
             shapes.rect(hotbarX, 14, hotbarW, 64);
 
             for (int i = 0; i < Inventory.MAX_SLOTS; i++) {
@@ -94,21 +106,27 @@ public class HudRenderer implements Disposable {
             }
         }
 
-        // Prompt interactiune
-        if (interactPrompt != null && !dialogue.isActive() && !showCrafting && story.getEnding() == StoryState.EndingType.NONE) {
+        if (interactPrompt != null && !dialogue.isActive() && !showCrafting && !showPauseMenu && story.getEnding() == StoryState.EndingType.NONE) {
             shapes.setColor(0.09f, 0.06f, 0.16f, 0.88f);
-            shapes.rect(w / 2f - 200, 90, 400, 36);
+            shapes.rect(w / 2f - 210, 90, 420, 36);
         }
 
-        // Meniu Crafting (Cazan)
-        if (showCrafting && !dialogue.isActive()) {
+        if (showCrafting && !dialogue.isActive() && !showPauseMenu) {
             shapes.setColor(0.08f, 0.05f, 0.15f, 0.94f);
             shapes.rect(w / 2f - 310, h / 2f - 150, 620, 300);
             shapes.setColor(0.66f, 0.33f, 0.97f, 1f);
             shapes.rect(w / 2f - 310, h / 2f + 147, 620, 3);
         }
 
-        // Caseta de dialog
+        if (showPauseMenu) {
+            shapes.setColor(0.04f, 0.03f, 0.08f, 0.72f);
+            shapes.rect(0, 0, w, h);
+            shapes.setColor(0.10f, 0.07f, 0.18f, 0.96f);
+            shapes.rect(w / 2f - 240, h / 2f - 165, 480, 330);
+            shapes.setColor(0.88f, 0.66f, 0.22f, 1f);
+            shapes.rect(w / 2f - 240, h / 2f + 162, 480, 3);
+        }
+
         if (dialogue.isActive()) {
             shapes.setColor(0.09f, 0.06f, 0.16f, 0.93f);
             shapes.rect(40, 20, w - 80, 200);
@@ -116,7 +134,6 @@ public class HudRenderer implements Disposable {
             shapes.rect(40, 217, w - 80, 3);
         }
 
-        // Ecran Final
         if (story.getEnding() != StoryState.EndingType.NONE) {
             shapes.setColor(0.04f, 0.03f, 0.08f, 0.94f);
             shapes.rect(0, 0, w, h);
@@ -128,22 +145,31 @@ public class HudRenderer implements Disposable {
         batch.setProjectionMatrix(uiCamera.combined);
         batch.begin();
 
+        // Minimap in coltul dreapta-jos (cand nu e dialog sau final)
+        if (!dialogue.isActive() && story.getEnding() == StoryState.EndingType.NONE) {
+            minimap.render(batch, w - 178, 18, player, npcs);
+            smallFont.setColor(new Color(0xcbd5e1ff));
+            smallFont.draw(batch, "Seed: " + worldSeed, w - 178, 134);
+        }
+
         // Text stanga-sus
         font.setColor(new Color(0xf3e8ffff));
-        font.draw(batch, "Ziua " + dayNight.getDay() + " (" + dayNight.getPhaseName() + ")  -  " + zoneName, 26, h - 24);
+        font.draw(batch, "Ziua " + dayNight.getDay() + " (" + dayNight.getPhaseName() + ")  -  " + zoneName, 26, h - 22);
         font.setColor(new Color(0xe0a938ff));
         font.draw(batch,
                 "Galbeni: " + inv.getGold()
                         + "  |  Padure: " + story.getForestProtection()
                         + "  |  Sat: " + story.getVillagerTrust()
                         + "  |  Coroana: " + story.getKingAlliance(),
-                26, h - 50);
+                26, h - 48);
 
-        String buffs = "F5: Save | F9: Load | C: Cazan | Q: Misiuni";
+        String buffs = "ESC: Pauza | C: Cazan | Q: Misiuni";
         if (player.isSwiftActive()) buffs += "  [Pas Iute " + (int) player.getSwiftTimer() + "s]";
         if (player.isWhisperActive()) buffs += "  [Soapte " + (int) player.getWhisperTimer() + "s]";
         smallFont.setColor(new Color(0xc4b5fdff));
-        smallFont.draw(batch, buffs, 26, h - 76);
+        smallFont.draw(batch, buffs, 26, h - 72);
+        smallFont.setColor(new Color(0x86efacff));
+        smallFont.draw(batch, "Energie " + player.getHealth() + "%", 215, h - 94);
 
         // Text dreapta-sus (Misiuni)
         font.setColor(new Color(0xe0a938ff));
@@ -152,8 +178,7 @@ public class HudRenderer implements Disposable {
             float qy = h - 52;
             for (QuestManager.Quest q : quests.getQuests()) {
                 smallFont.setColor(q.completed ? new Color(0x4ade80ff) : Color.WHITE);
-                String prefix = q.completed ? "[OK] " : "[ ] ";
-                smallFont.draw(batch, prefix + q.title, w - 420, qy);
+                smallFont.draw(batch, (q.completed ? "[OK] " : "[ ] ") + q.title, w - 420, qy);
                 qy -= 20;
                 smallFont.setColor(new Color(0xcbd5e1ff));
                 smallFont.draw(batch, "   " + q.description, w - 420, qy, 395, -1, true);
@@ -170,8 +195,8 @@ public class HudRenderer implements Disposable {
             }
         }
 
-        // Hotbar iconite & cantitati
-        if (!dialogue.isActive() && story.getEnding() == StoryState.EndingType.NONE) {
+        // Hotbar iconite
+        if (!dialogue.isActive() && !showPauseMenu && story.getEnding() == StoryState.EndingType.NONE) {
             List<Inventory.Slot> slots = inv.getSlots();
             for (int i = 0; i < Inventory.MAX_SLOTS; i++) {
                 float sx = hotbarX + 8 + i * 54;
@@ -186,7 +211,6 @@ public class HudRenderer implements Disposable {
                     }
                 }
             }
-
             Inventory.Slot sel = inv.getSelectedSlot();
             if (sel != null) {
                 smallFont.setColor(new Color(0xfef08aff));
@@ -194,21 +218,20 @@ public class HudRenderer implements Disposable {
             }
         }
 
-        if (interactPrompt != null && !dialogue.isActive() && !showCrafting && story.getEnding() == StoryState.EndingType.NONE) {
+        if (interactPrompt != null && !dialogue.isActive() && !showCrafting && !showPauseMenu && story.getEnding() == StoryState.EndingType.NONE) {
             font.setColor(new Color(0xe0a938ff));
-            font.draw(batch, interactPrompt, w / 2f - 185, 115);
+            font.draw(batch, interactPrompt, w / 2f - 190, 115);
         }
 
         if (statusToast != null) {
             font.setColor(new Color(0x86efacff));
-            font.draw(batch, statusToast, 26, h - 118);
+            font.draw(batch, statusToast, 26, h - 134);
         }
 
         // Meniu Crafting
-        if (showCrafting && !dialogue.isActive()) {
+        if (showCrafting && !dialogue.isActive() && !showPauseMenu) {
             font.setColor(new Color(0xd8b4feff));
-            font.draw(batch, "CAZANUL VRAJITOAREI - Prepara Potiuni [ESC / C inchide]", w / 2f - 285, h / 2f + 128);
-
+            font.draw(batch, "CAZANUL VRAJITOAREI [ESC / C inchide]", w / 2f - 285, h / 2f + 128);
             List<PotionSystem.Recipe> recs = potions.getRecipes();
             float ry = h / 2f + 80;
             for (int i = 0; i < recs.size(); i++) {
@@ -220,8 +243,7 @@ public class HudRenderer implements Disposable {
                 StringBuilder ingStr = new StringBuilder("Ingrediente: ");
                 for (int j = 0; j < r.ingredients.size(); j++) {
                     ItemType ing = r.ingredients.get(j);
-                    ingStr.append(ing.getDisplayName())
-                            .append(" (").append(inv.getCount(ing)).append("/1)");
+                    ingStr.append(ing.getDisplayName()).append(" (").append(inv.getCount(ing)).append("/1)");
                     if (j < r.ingredients.size() - 1) ingStr.append(", ");
                 }
                 smallFont.setColor(new Color(0xe2e8f0ff));
@@ -230,11 +252,27 @@ public class HudRenderer implements Disposable {
             }
         }
 
+        // Meniu Pauza
+        if (showPauseMenu) {
+            font.setColor(new Color(0xe0a938ff));
+            font.draw(batch, "MENIU PAUZA", w / 2f - 85, h / 2f + 135);
+            smallFont.setColor(new Color(0xcbd5e1ff));
+            smallFont.draw(batch, "Seed harta: " + worldSeed, w / 2f - 200, h / 2f + 98);
+
+            font.setColor(Color.WHITE);
+            font.draw(batch, "[ESC] Continua jocul", w / 2f - 200, h / 2f + 55);
+            font.setColor(new Color(0x86efacff));
+            font.draw(batch, "[1] Salveaza in Slot 1", w / 2f - 200, h / 2f + 15);
+            font.draw(batch, "[2] Salveaza in Slot 2", w / 2f - 200, h / 2f - 20);
+            font.draw(batch, "[3] Salveaza in Slot 3", w / 2f - 200, h / 2f - 55);
+            font.setColor(new Color(0xf87171ff));
+            font.draw(batch, "[M] Inapoi la Meniul Principal", w / 2f - 200, h / 2f - 110);
+        }
+
         // Dialog
         if (dialogue.isActive()) {
             font.setColor(new Color(0xe0a938ff));
             font.draw(batch, dialogue.getSpeaker(), 60, 200);
-
             font.setColor(Color.WHITE);
             font.draw(batch, dialogue.getCurrentText(), 60, 168, w - 120, -1, true);
 
@@ -268,7 +306,7 @@ public class HudRenderer implements Disposable {
                             + " | Coroana: " + story.getKingAlliance(),
                     w / 2f - 320, h / 2f - 55);
             font.setColor(new Color(0x4ade80ff));
-            font.draw(batch, "Apasa [R] pentru a incepe o poveste noua", w / 2f - 320, h / 2f - 110);
+            font.draw(batch, "[R] Joaca din nou   |   [M] Meniu Principal", w / 2f - 320, h / 2f - 110);
         }
 
         batch.end();

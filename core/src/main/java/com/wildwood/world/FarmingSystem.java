@@ -48,6 +48,17 @@ public class FarmingSystem {
         }
     }
 
+    /** Avanseaza cu un stadiu toate plantele udate (folosit la somnul de noapte). */
+    public void advanceNightGrowth() {
+        for (CropPlot plot : plots.values()) {
+            if (plot.watered && plot.stage < 2) {
+                plot.stage++;
+                plot.growthTimer = 0f;
+                plot.watered = false;
+            }
+        }
+    }
+
     /**
      * Interactioneaza cu tile-ul de sol: planteaza, uda sau recolteaza.
      * Returneaza un mesaj scurt pentru jucator sau null.

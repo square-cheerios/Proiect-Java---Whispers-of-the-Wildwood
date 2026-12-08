@@ -10,14 +10,14 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Sistem de farming magic: plantare seminte, udare, crestere in 3 etape si recoltare.
+ * Sistem de farming magic cu 4 stadii reale (0..3) pentru Floarea Lunii si Lavanda.
  */
 public class FarmingSystem {
     public static class CropPlot {
         public final int tileX;
         public final int tileY;
         public final ItemType seedType;
-        public int stage = 0; // 0 = samanta, 1 = lastar, 2 = matur
+        public int stage = 0; // 0..3
         public boolean watered = false;
         public float growthTimer = 0f;
 
@@ -28,7 +28,7 @@ public class FarmingSystem {
         }
     }
 
-    private static final float STAGE_DURATION = 10f;
+    private static final float STAGE_DURATION = 8f;
     private final Map<String, CropPlot> plots = new HashMap<>();
 
     private String key(int tx, int ty) {
@@ -37,7 +37,7 @@ public class FarmingSystem {
 
     public void update(float delta) {
         for (CropPlot plot : plots.values()) {
-            if (plot.watered && plot.stage < 2) {
+            if (plot.watered && plot.stage < 3) {
                 plot.growthTimer += delta;
                 if (plot.growthTimer >= STAGE_DURATION) {
                     plot.growthTimer = 0f;
@@ -48,10 +48,9 @@ public class FarmingSystem {
         }
     }
 
-    /** Avanseaza cu un stadiu toate plantele udate (folosit la somnul de noapte). */
     public void advanceNightGrowth() {
         for (CropPlot plot : plots.values()) {
-            if (plot.watered && plot.stage < 2) {
+            if (plot.watered && plot.stage < 3) {
                 plot.stage++;
                 plot.growthTimer = 0f;
                 plot.watered = false;
@@ -59,25 +58,19 @@ public class FarmingSystem {
         }
     }
 
-    /**
-     * Interactioneaza cu tile-ul de sol: planteaza, uda sau recolteaza.
-     * Returneaza un mesaj scurt pentru jucator sau null.
-     */
     public String interact(int tileX, int tileY, WorldMap map, Inventory inv) {
         if (map.getTileAt(tileX, tileY) != TileType.SOIL) return null;
 
         String k = key(tileX, tileY);
         CropPlot existing = plots.get(k);
 
-        // Recoltare daca planta e matura
-        if (existing != null && existing.stage >= 2) {
+        if (existing != null && existing.stage >= 3) {
             ItemType harvest = harvestFor(existing.seedType);
             inv.addItem(harvest, 1);
             plots.remove(k);
             return "+1 " + harvest.getDisplayName();
         }
 
-        // Udare cu stropitoarea
         Inventory.Slot selected = inv.getSelectedSlot();
         if (existing != null && selected != null && selected.type == ItemType.WATERING_CAN) {
             if (!existing.watered) {
@@ -87,7 +80,6 @@ public class FarmingSystem {
             return "Deja udata";
         }
 
-        // Plantare samanta
         if (existing == null && selected != null && selected.type.getCategory() == ItemType.Category.SEED) {
             ItemType seed = selected.type;
             if (inv.removeItem(seed, 1)) {
@@ -102,7 +94,7 @@ public class FarmingSystem {
     private ItemType harvestFor(ItemType seed) {
         switch (seed) {
             case MUSHROOM_SPORE: return ItemType.GLOW_MUSHROOM;
-            case WIND_SEED: return ItemType.WIND_LEAF;
+            case LAVENDER_SEED: return ItemType.LAVENDER;
             default: return ItemType.MOON_HERB;
         }
     }
@@ -114,17 +106,13 @@ public class FarmingSystem {
             float py = plot.tileY * ts;
 
             if (plot.watered) {
-                batch.setColor(0.55f, 0.72f, 1f, 0.35f);
+                batch.setColor(0.45f, 0.72f, 1f, 0.38f);
                 batch.draw(sprites.get("pixel"), px + 2, py + 2, ts - 4, ts - 4);
                 batch.setColor(Color.WHITE);
             }
 
-            String spriteKey = plot.stage == 0 ? "seed" : (plot.stage == 1 ? "crop_sprout" : "crop_mature");
-            batch.draw(sprites.get(spriteKey), px + 6, py + 6, 20, 20);
+            String prefix = (plot.seedType == ItemType.LAVENDER_SEED) ? "lav_stage_" : "moon_stage_";
+            batch.draw(sprites.get(prefix + plot.stage), px + 2, py + 2, 28, 28);
         }
-    }
-
-    public Map<String, CropPlot> getPlots() {
-        return plots;
     }
 }

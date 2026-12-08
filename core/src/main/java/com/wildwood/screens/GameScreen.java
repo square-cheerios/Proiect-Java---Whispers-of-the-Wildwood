@@ -5,6 +5,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
@@ -17,6 +18,7 @@ import com.wildwood.entities.Entity;
 import com.wildwood.entities.Familiar;
 import com.wildwood.entities.Npc;
 import com.wildwood.entities.Player;
+import com.wildwood.entities.WildAnimal;
 import com.wildwood.graphics.ParticleSystem;
 import com.wildwood.graphics.SpriteLibrary;
 import com.wildwood.items.Inventory;
@@ -32,18 +34,23 @@ import com.wildwood.world.FarmingSystem;
 import com.wildwood.world.Forageable;
 import com.wildwood.world.TileType;
 import com.wildwood.world.WorldMap;
+import com.wildwood.world.WorldProp;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
 /**
- * Ecranul principal v2.1:
- * - Lume 120x80 generata pe seed
- * - Familiarul pisica "Luna" care urmareste vrajitoarea
- * - Storyline pe 4 capitole + UI fara suprapuneri
+ * Ecranul principal: integreaza toate sprite-urile din pack, apa animata,
+ * cladirile, personajele 4-directii, animalele, farmingul in 4 stadii,
+ * alchimia (4 potiuni), storyline-ul pe 4 capitole si cele 3 finaluri.
  */
 public class GameScreen extends ScreenAdapter {
+    private interface Renderable {
+        float sortY();
+        void draw(SpriteBatch batch);
+    }
+
     private final WildwoodGame game;
     private final long worldSeed;
     private final OrthographicCamera camera;
@@ -65,9 +72,10 @@ public class GameScreen extends ScreenAdapter {
     private final Player player;
     private final Familiar familiar;
     private final List<Npc> npcs = new ArrayList<>();
+    private final List<WildAnimal> animals = new ArrayList<>();
     private final List<Forageable> forageables = new ArrayList<>();
     private final Vector2 cauldronPos = new Vector2(16f * GameConfig.TILE_SIZE, 45f * GameConfig.TILE_SIZE);
-    private final Vector2 cottageDoorPos = new Vector2(12f * GameConfig.TILE_SIZE, 45f * GameConfig.TILE_SIZE);
+    private final Vector2 cottageDoorPos = new Vector2(11f * GameConfig.TILE_SIZE, 44.5f * GameConfig.TILE_SIZE);
 
     private boolean showCrafting = false;
     private boolean showAllQuests = false;
@@ -85,7 +93,7 @@ public class GameScreen extends ScreenAdapter {
 
         this.sprites = new SpriteLibrary();
         this.particles = new ParticleSystem();
-        this.worldMap = new WorldMap(worldSeed);
+        this.worldMap = new WorldMap(worldSeed, sprites);
         this.minimap = new MinimapRenderer(worldMap);
         this.farming = new FarmingSystem();
         this.dayNight = new DayNightSystem();
@@ -96,9 +104,11 @@ public class GameScreen extends ScreenAdapter {
         this.dialogueManager = new DialogueManager();
         this.hudRenderer = new HudRenderer();
 
-        this.player = new Player(sprites.get("witch"), 12 * GameConfig.TILE_SIZE, 42 * GameConfig.TILE_SIZE);
+        this.player = new Player(sprites.getDirectional("witch"), 12 * GameConfig.TILE_SIZE, 42 * GameConfig.TILE_SIZE);
         this.familiar = new Familiar(sprites.get("familiar"), 11 * GameConfig.TILE_SIZE, 41 * GameConfig.TILE_SIZE);
+
         spawnNpcs();
+        spawnAnimals(worldSeed);
         spawnProceduralForageables(worldSeed);
 
         if (loadSlot >= 1 && loadSlot <= GameConfig.MAX_SAVE_SLOTS) {
@@ -107,38 +117,66 @@ public class GameScreen extends ScreenAdapter {
                 showToast("Salvare incarcata din Slot " + loadSlot + "!");
             }
         } else {
-            showToast("Lume 120x80 generata (Seed: " + worldSeed + ") | Pisica Luna te insoteste!");
+            showToast("Lume generata (Seed: " + worldSeed + ") | Pisica Luna te insoteste!");
         }
         snapCameraToPlayer();
     }
 
     private void spawnNpcs() {
         npcs.add(new Npc("apothecary", "Apotecara Elena", "apothecary_intro",
-                sprites.get("apothecary"), 78 * GameConfig.TILE_SIZE, 43 * GameConfig.TILE_SIZE, 26f, 34f, Npc.Attitude.FRIENDLY));
+                sprites.getDirectional("apothecary"), null,
+                77 * GameConfig.TILE_SIZE, 38 * GameConfig.TILE_SIZE, 32f, 40f, Npc.Attitude.FRIENDLY));
         npcs.add(new Npc("forester", "Padurarul Borin", "forester_intro",
-                sprites.get("forester"), 52 * GameConfig.TILE_SIZE, 36 * GameConfig.TILE_SIZE, 26f, 34f, Npc.Attitude.HOSTILE));
+                sprites.getDirectional("forester"), null,
+                52 * GameConfig.TILE_SIZE, 36 * GameConfig.TILE_SIZE, 32f, 40f, Npc.Attitude.HOSTILE));
         npcs.add(new Npc("child", "Copilul Curios", "child_intro",
-                sprites.get("child"), 72 * GameConfig.TILE_SIZE, 40 * GameConfig.TILE_SIZE, 22f, 28f, Npc.Attitude.NEUTRAL));
+                sprites.getDirectional("child"), null,
+                73 * GameConfig.TILE_SIZE, 40 * GameConfig.TILE_SIZE, 28f, 34f, Npc.Attitude.NEUTRAL));
         npcs.add(new Npc("captain", "Capitanul Garzii", "captain_intro",
-                sprites.get("captain"), 94 * GameConfig.TILE_SIZE, 41 * GameConfig.TILE_SIZE, 26f, 34f, Npc.Attitude.HOSTILE));
-        npcs.add(new Npc("deer", "Cerbul Stravechi", "deer_whisper",
-                sprites.get("deer"), 38 * GameConfig.TILE_SIZE, 20 * GameConfig.TILE_SIZE, 32f, 32f, Npc.Attitude.NEUTRAL));
+                sprites.getDirectional("captain"), null,
+                95 * GameConfig.TILE_SIZE, 40 * GameConfig.TILE_SIZE, 32f, 40f, Npc.Attitude.HOSTILE));
+        npcs.add(new Npc("deer", "Vulpea Straveche", "deer_whisper",
+                null, sprites.get("deer"),
+                38 * GameConfig.TILE_SIZE, 20 * GameConfig.TILE_SIZE, 30f, 30f, Npc.Attitude.NEUTRAL));
         npcs.add(new Npc("king", "Regele Aldric", "king_intro",
-                sprites.get("king"), 102 * GameConfig.TILE_SIZE, 41 * GameConfig.TILE_SIZE, 32f, 42f, Npc.Attitude.NEUTRAL));
+                sprites.getDirectional("king"), null,
+                102 * GameConfig.TILE_SIZE, 41 * GameConfig.TILE_SIZE, 34f, 42f, Npc.Attitude.NEUTRAL));
+    }
+
+    private void spawnAnimals(long seed) {
+        Random rng = new Random(seed ^ 0x517cc1b727220a95L);
+        String[] forestAnimals = {"rabbit", "fox", "rabbit"};
+        for (int i = 0; i < 10; i++) {
+            int tx = 16 + rng.nextInt(48);
+            int ty = 12 + rng.nextInt(54);
+            if (!worldMap.isSolid(tx, ty)) {
+                animals.add(new WildAnimal(sprites.get(forestAnimals[i % forestAnimals.length]),
+                        tx * GameConfig.TILE_SIZE, ty * GameConfig.TILE_SIZE, 24f));
+            }
+        }
+        String[] farmAnimals = {"sheep", "cow", "chicken", "pig"};
+        for (int i = 0; i < 8; i++) {
+            int tx = 74 + rng.nextInt(18);
+            int ty = 22 + rng.nextInt(12);
+            if (!worldMap.isSolid(tx, ty)) {
+                animals.add(new WildAnimal(sprites.get(farmAnimals[i % farmAnimals.length]),
+                        tx * GameConfig.TILE_SIZE, ty * GameConfig.TILE_SIZE, 26f));
+            }
+        }
     }
 
     private void spawnProceduralForageables(long seed) {
         Random rng = new Random(seed ^ 0x9E3779B97F4A7C15L);
         ItemType[] types = {
                 ItemType.GLOW_MUSHROOM, ItemType.GLOW_MUSHROOM,
-                ItemType.MOON_HERB, ItemType.MOON_HERB,
+                ItemType.MOON_HERB, ItemType.LAVENDER,
                 ItemType.WIND_LEAF, ItemType.AMBER_SAP, ItemType.SPRING_WATER
         };
         int placed = 0;
         int attempts = 0;
-        while (placed < 42 && attempts < 600) {
+        while (placed < 45 && attempts < 600) {
             attempts++;
-            int tx = 14 + rng.nextInt(54);
+            int tx = 14 + rng.nextInt(56);
             int ty = 8 + rng.nextInt(64);
             if (!worldMap.isSolid(tx, ty) && worldMap.getTileAt(tx, ty) != TileType.SOIL) {
                 forageables.add(new Forageable(types[placed % types.length], tx, ty));
@@ -178,7 +216,7 @@ public class GameScreen extends ScreenAdapter {
         game.batch.setProjectionMatrix(camera.combined);
         game.batch.begin();
 
-        worldMap.render(game.batch);
+        worldMap.renderTerrain(game.batch);
         farming.render(game.batch, sprites);
         game.batch.draw(sprites.get("cauldron"), cauldronPos.x, cauldronPos.y, 28, 28);
 
@@ -186,7 +224,7 @@ public class GameScreen extends ScreenAdapter {
             f.render(game.batch, sprites, totalTime);
         }
 
-        renderEntitiesSorted();
+        renderWorldSorted();
         particles.render(game.batch, sprites.get("pixel"));
 
         Color ambient = dayNight.getAmbientOverlayColor();
@@ -219,6 +257,32 @@ public class GameScreen extends ScreenAdapter {
         );
     }
 
+    private void renderWorldSorted() {
+        List<Renderable> list = new ArrayList<>();
+        for (final WorldProp p : worldMap.getProps()) {
+            list.add(new Renderable() {
+                @Override public float sortY() { return p.getSortY(); }
+                @Override public void draw(SpriteBatch b) { p.render(b); }
+            });
+        }
+        addEntityRenderable(list, player);
+        addEntityRenderable(list, familiar);
+        for (Npc n : npcs) addEntityRenderable(list, n);
+        for (WildAnimal a : animals) addEntityRenderable(list, a);
+
+        list.sort((a, b) -> Float.compare(b.sortY(), a.sortY()));
+        for (Renderable r : list) {
+            r.draw(game.batch);
+        }
+    }
+
+    private void addEntityRenderable(List<Renderable> list, final Entity e) {
+        list.add(new Renderable() {
+            @Override public float sortY() { return e.getY(); }
+            @Override public void draw(SpriteBatch b) { e.render(b); }
+        });
+    }
+
     private void handlePauseInput() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             showPauseMenu = false;
@@ -239,17 +303,8 @@ public class GameScreen extends ScreenAdapter {
         }
     }
 
-    private void renderEntitiesSorted() {
-        List<Entity> all = new ArrayList<>(npcs);
-        all.add(player);
-        all.add(familiar);
-        all.sort((a, b) -> Float.compare(b.getCenterY(), a.getCenterY()));
-        for (Entity e : all) {
-            e.render(game.batch);
-        }
-    }
-
     private void updateWorld(float delta) {
+        worldMap.update(delta);
         dayNight.update(delta);
         farming.update(delta);
         particles.update(delta);
@@ -257,6 +312,7 @@ public class GameScreen extends ScreenAdapter {
 
         for (Forageable f : forageables) f.update(delta);
         for (Npc npc : npcs) npc.update(delta, player);
+        for (WildAnimal animal : animals) animal.update(delta, worldMap);
         familiar.update(delta, player);
 
         fireflyTimer += delta;
@@ -294,11 +350,8 @@ public class GameScreen extends ScreenAdapter {
         }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            if (showCrafting) {
-                showCrafting = false;
-            } else {
-                showPauseMenu = true;
-            }
+            if (showCrafting) showCrafting = false;
+            else showPauseMenu = true;
             return;
         }
 
@@ -313,6 +366,7 @@ public class GameScreen extends ScreenAdapter {
             if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) idx = 0;
             else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) idx = 1;
             else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) idx = 2;
+            else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) idx = 3;
             if (idx >= 0) {
                 if (potionSystem.craft(idx, inventory)) {
                     particles.spawnMagicBurst(player.getCenterX(), player.getCenterY(), Color.MAGENTA, 14);
@@ -332,15 +386,9 @@ public class GameScreen extends ScreenAdapter {
 
         player.update(delta, worldMap, npcs);
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
-            handleUseOrFarm();
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.E) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-            handleInteract();
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.G) && familiar.isPlayerNear(player)) {
-            petFamiliar();
-        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F)) handleUseOrFarm();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.E) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) handleInteract();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.G) && familiar.isPlayerNear(player)) petFamiliar();
     }
 
     private void petFamiliar() {
@@ -363,14 +411,18 @@ public class GameScreen extends ScreenAdapter {
         Inventory.Slot sel = inventory.getSelectedSlot();
         if (sel != null && sel.type.getCategory() == ItemType.Category.POTION) {
             if (sel.type == ItemType.HEALING_POTION) {
-                player.heal(40);
-                showToast("Energie refacuta!");
+                player.heal(50);
+                showToast("Energie refacuta (+50%)!");
             } else if (sel.type == ItemType.SWIFT_POTION) {
-                player.activateSwift(25f);
-                showToast("Elixir Pas Iute activat (25s)!");
+                player.activateSwift(30f);
+                showToast("Elixir Pas Iute activat (30s)!");
             } else if (sel.type == ItemType.WHISPER_POTION) {
-                player.activateWhisper(45f);
+                player.activateWhisper(50f);
                 showToast("Infuzia Soaptelor activata!");
+            } else if (sel.type == ItemType.SUN_ELIXIR) {
+                player.heal(100);
+                player.activateSwift(35f);
+                showToast("Elixir Auriu Regal activat!");
             }
             inventory.removeItem(sel.type, 1);
             particles.spawnMagicBurst(player.getCenterX(), player.getCenterY(), Color.CYAN, 16);
@@ -454,7 +506,7 @@ public class GameScreen extends ScreenAdapter {
     private boolean isNearCottageDoor() {
         float dx = player.getCenterX() - cottageDoorPos.x;
         float dy = player.getCenterY() - cottageDoorPos.y;
-        return (dx * dx + dy * dy) <= (44f * 44f);
+        return (dx * dx + dy * dy) <= (48f * 48f);
     }
 
     private Npc getNearestNpc() {
@@ -505,6 +557,7 @@ public class GameScreen extends ScreenAdapter {
         player.dispose();
         familiar.dispose();
         for (Npc npc : npcs) npc.dispose();
+        for (WildAnimal a : animals) a.dispose();
         hudRenderer.dispose();
     }
 }

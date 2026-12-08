@@ -1,23 +1,30 @@
 [
   {
     "id": "healing_draught",
-    "name": "Potiune de Vindecare",
-    "ingredients": ["moon_herb", "spring_water"],
+    "name": "Potiune Rosie de Viata",
+    "ingredients": ["wind_leaf", "spring_water"],
     "effect": "HEAL",
-    "description": "Reface energia si calmeaza ranile."
+    "description": "Reface energia +50%."
   },
   {
     "id": "swift_step",
-    "name": "Elixirul Pasului Iute",
-    "ingredients": ["glow_mushroom", "wind_leaf"],
+    "name": "Elixir Albastru Pas Iute",
+    "ingredients": ["lavender", "spring_water"],
     "effect": "SPEED",
-    "description": "Creste viteza de deplasare prin padure."
+    "description": "Mareste viteza de deplasare 30s."
   },
   {
     "id": "whisper_brew",
-    "name": "Infuzia Soaptelor",
+    "name": "Infuzia Mov a Soaptelor",
     "ingredients": ["glow_mushroom", "moon_herb", "amber_sap"],
     "effect": "ANIMAL_SPEAK",
-    "description": "Permite comunicarea cu animalele si influenteaza dialogurile."
+    "description": "Permite comunicarea cu animalele 50s."
+  },
+  {
+    "id": "sun_elixir",
+    "name": "Elixir Auriu Regal",
+    "ingredients": ["moon_herb", "lavender", "amber_sap"],
+    "effect": "CHARM",
+    "description": "Reface energia la 100% si ofera viteza."
   }
 ]

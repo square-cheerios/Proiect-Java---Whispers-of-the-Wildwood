@@ -26,6 +26,7 @@ public class Inventory {
     public Inventory() {
         addItem(ItemType.WATERING_CAN, 1);
         addItem(ItemType.MOON_SEED, 4);
+        addItem(ItemType.LAVENDER_SEED, 4);
         addItem(ItemType.MUSHROOM_SPORE, 2);
         addItem(ItemType.SPRING_WATER, 2);
     }

@@ -12,7 +12,7 @@ public class Familiar extends Entity {
     private static final float TELEPORT_DISTANCE = 320f;
 
     public Familiar(Texture texture, float startX, float startY) {
-        super(texture, startX, startY, 20f, 20f, 3f, 2f, 14f, 10f);
+        super(texture, null, startX, startY, 22f, 22f, 3f, 2f, 16f, 10f);
     }
 
     public void update(float delta, Player player) {

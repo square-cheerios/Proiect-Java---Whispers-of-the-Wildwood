@@ -2,27 +2,28 @@ package com.wildwood.entities;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.graphics.Texture;
 import com.wildwood.config.GameConfig;
+import com.wildwood.graphics.DirectionalSprite;
 import com.wildwood.world.WorldMap;
 
 import java.util.List;
 
 /**
- * Protagonista (Vrajitoarea): miscare, coliziuni, buff-uri de potiuni si interactiuni.
+ * Protagonista (Vrajitoarea) cu sprite-uri reale pe 4 directii,
+ * coliziuni AABB si efecte de potiuni.
  */
 public class Player extends Entity {
-    private static final float DRAW_WIDTH = 30f;
+    private static final float DRAW_WIDTH = 32f;
     private static final float DRAW_HEIGHT = 40f;
-    private static final float HITBOX_OFFSET_X = 7f;
+    private static final float HITBOX_OFFSET_X = 8f;
     private static final float HITBOX_OFFSET_Y = 2f;
 
     private int health = 100;
     private float swiftTimer = 0f;
     private float whisperTimer = 0f;
 
-    public Player(Texture texture, float startX, float startY) {
-        super(texture, startX, startY, DRAW_WIDTH, DRAW_HEIGHT, HITBOX_OFFSET_X, HITBOX_OFFSET_Y, 16f, 12f);
+    public Player(DirectionalSprite sprite, float startX, float startY) {
+        super(sprite.down, sprite, startX, startY, DRAW_WIDTH, DRAW_HEIGHT, HITBOX_OFFSET_X, HITBOX_OFFSET_Y, 16f, 12f);
     }
 
     public void update(float delta, WorldMap map, List<Npc> npcs) {
@@ -33,14 +34,22 @@ public class Player extends Entity {
         float dx = 0f;
         float dy = 0f;
 
-        if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP)) dy += 1f;
-        if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN)) dy -= 1f;
+        if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP)) {
+            dy += 1f;
+            direction = DirectionalSprite.Direction.UP;
+        }
+        if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN)) {
+            dy -= 1f;
+            direction = DirectionalSprite.Direction.DOWN;
+        }
         if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT)) {
             dx -= 1f;
+            direction = DirectionalSprite.Direction.LEFT;
             facingLeft = true;
         }
         if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) {
             dx += 1f;
+            direction = DirectionalSprite.Direction.RIGHT;
             facingLeft = false;
         }
 

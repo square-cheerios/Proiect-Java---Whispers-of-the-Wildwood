@@ -278,8 +278,9 @@ public class MainMenuScreen extends ScreenAdapter {
         game.batch.begin();
         particles.render(game.batch, sprites.get("pixel"));
 
-        animator.drawAnimated(game.batch, sprites.get("witch"), 130, 125, 110, 146, false, false);
-        animator.drawAnimated(game.batch, sprites.get("king"), 1030, 125, 116, 152, false, true);
+        animator.drawAnimated(game.batch, sprites.get("witch"), 130, 125, 110, 138, false, false);
+        animator.drawAnimated(game.batch, sprites.get("familiar"), 238, 122, 54, 54, false, false);
+        animator.drawAnimated(game.batch, sprites.get("king"), 1030, 125, 116, 144, false, true);
 
         titleFont.setColor(new Color(0xe0a938ff));
         titleFont.draw(game.batch, "WHISPERS OF THE WILDWOOD", 315, 635);

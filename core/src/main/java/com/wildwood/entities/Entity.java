@@ -5,24 +5,28 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Disposable;
+import com.wildwood.graphics.DirectionalSprite;
 import com.wildwood.graphics.SpriteAnimator;
 
 /**
- * Clasa de baza pentru entitatile din lume (jucator, NPC-uri, animale).
+ * Clasa de baza pentru entitatile din lume (suporta sprite-uri 4-directii sau simple).
  */
 public abstract class Entity implements Disposable {
-    protected final Texture texture;
+    protected final Texture fallbackTexture;
+    protected final DirectionalSprite directionalSprite;
     protected final Vector2 position;
     protected final Rectangle hitbox;
     protected final SpriteAnimator animator;
     protected final float drawWidth;
     protected final float drawHeight;
 
+    protected DirectionalSprite.Direction direction = DirectionalSprite.Direction.DOWN;
     protected boolean facingLeft = false;
     protected boolean moving = false;
 
     protected Entity(
             Texture texture,
+            DirectionalSprite directionalSprite,
             float startX,
             float startY,
             float drawWidth,
@@ -32,7 +36,8 @@ public abstract class Entity implements Disposable {
             float hitboxWidth,
             float hitboxHeight
     ) {
-        this.texture = texture;
+        this.fallbackTexture = texture;
+        this.directionalSprite = directionalSprite;
         this.position = new Vector2(startX, startY);
         this.drawWidth = drawWidth;
         this.drawHeight = drawHeight;
@@ -50,15 +55,17 @@ public abstract class Entity implements Disposable {
     }
 
     public void render(SpriteBatch batch) {
+        Texture activeTex = directionalSprite != null ? directionalSprite.get(direction) : fallbackTexture;
+        boolean flip = (directionalSprite == null) && facingLeft;
         animator.drawAnimated(
                 batch,
-                texture,
+                activeTex,
                 position.x,
                 position.y,
                 drawWidth,
                 drawHeight,
                 moving,
-                facingLeft
+                flip
         );
     }
 

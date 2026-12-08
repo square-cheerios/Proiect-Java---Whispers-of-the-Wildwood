@@ -139,9 +139,9 @@ public class HudRenderer implements Disposable {
 
         if (showCrafting && !dialogue.isActive() && !showPauseMenu) {
             shapes.setColor(0.08f, 0.05f, 0.15f, 0.94f);
-            shapes.rect(w / 2f - 310, h / 2f - 150, 620, 300);
+            shapes.rect(w / 2f - 310, h / 2f - 180, 620, 360);
             shapes.setColor(0.66f, 0.33f, 0.97f, 1f);
-            shapes.rect(w / 2f - 310, h / 2f + 147, 620, 3);
+            shapes.rect(w / 2f - 310, h / 2f + 177, 620, 3);
         }
 
         if (showPauseMenu) {
@@ -260,14 +260,15 @@ public class HudRenderer implements Disposable {
 
         if (showCrafting && !dialogue.isActive() && !showPauseMenu) {
             font.setColor(new Color(0xd8b4feff));
-            font.draw(batch, "CAZANUL VRAJITOAREI [ESC / C inchide]", w / 2f - 285, h / 2f + 128);
+            font.draw(batch, "CAZANUL VRAJITOAREI [ESC / C inchide]", w / 2f - 285, h / 2f + 158);
             List<PotionSystem.Recipe> recs = potions.getRecipes();
-            float ry = h / 2f + 80;
+            float ry = h / 2f + 114;
             for (int i = 0; i < recs.size(); i++) {
                 PotionSystem.Recipe r = recs.get(i);
                 boolean ok = potions.canCraft(r, inv);
+                batch.draw(sprites.getForItem(r.result), w / 2f - 290, ry - 28, 28, 28);
                 font.setColor(ok ? new Color(0x4ade80ff) : new Color(0xf87171ff));
-                font.draw(batch, "[" + (i + 1) + "] " + r.name, w / 2f - 285, ry);
+                font.draw(batch, "[" + (i + 1) + "] " + r.name, w / 2f - 252, ry);
 
                 StringBuilder ingStr = new StringBuilder("Ingrediente: ");
                 for (int j = 0; j < r.ingredients.size(); j++) {
@@ -276,8 +277,8 @@ public class HudRenderer implements Disposable {
                     if (j < r.ingredients.size() - 1) ingStr.append(", ");
                 }
                 smallFont.setColor(new Color(0xe2e8f0ff));
-                smallFont.draw(batch, ingStr.toString(), w / 2f - 265, ry - 24);
-                ry -= 70;
+                smallFont.draw(batch, ingStr.toString(), w / 2f - 252, ry - 22);
+                ry -= 68;
             }
         }
 

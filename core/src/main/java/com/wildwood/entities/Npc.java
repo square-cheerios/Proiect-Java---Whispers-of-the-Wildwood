@@ -2,9 +2,10 @@ package com.wildwood.entities;
 
 import com.badlogic.gdx.graphics.Texture;
 import com.wildwood.config.GameConfig;
+import com.wildwood.graphics.DirectionalSprite;
 
 /**
- * NPC sau animal magic din lume, cu atitudine ascunsa si animatie de repaus.
+ * NPC sau spirit al padurii cu orientare pe 4 directii spre jucator cand este aproape.
  */
 public class Npc extends Entity {
     public enum Attitude {
@@ -20,14 +21,15 @@ public class Npc extends Entity {
             String id,
             String name,
             String dialogueId,
-            Texture texture,
+            DirectionalSprite directionalSprite,
+            Texture fallbackTexture,
             float x,
             float y,
             float drawW,
             float drawH,
             Attitude initialAttitude
     ) {
-        super(texture, x, y, drawW, drawH, 6f, 2f, drawW - 12f, 14f);
+        super(fallbackTexture, directionalSprite, x, y, drawW, drawH, 6f, 2f, drawW - 12f, 14f);
         this.id = id;
         this.name = name;
         this.dialogueId = dialogueId;
@@ -37,7 +39,14 @@ public class Npc extends Entity {
     public void update(float delta, Player player) {
         updateAnimation(delta);
         if (isPlayerNear(player)) {
-            facingLeft = player.getCenterX() < getCenterX();
+            float dx = player.getCenterX() - getCenterX();
+            float dy = player.getCenterY() - getCenterY();
+            if (Math.abs(dx) > Math.abs(dy)) {
+                direction = dx < 0 ? DirectionalSprite.Direction.LEFT : DirectionalSprite.Direction.RIGHT;
+                facingLeft = dx < 0;
+            } else {
+                direction = dy > 0 ? DirectionalSprite.Direction.UP : DirectionalSprite.Direction.DOWN;
+            }
         }
     }
 

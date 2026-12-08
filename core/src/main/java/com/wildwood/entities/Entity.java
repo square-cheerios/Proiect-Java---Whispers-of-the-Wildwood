@@ -2,6 +2,7 @@ package com.wildwood.entities;
 
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Disposable;
@@ -14,6 +15,7 @@ import com.wildwood.graphics.SpriteAnimator;
 public abstract class Entity implements Disposable {
     protected final Texture fallbackTexture;
     protected final DirectionalSprite directionalSprite;
+    protected final TextureRegion[][] sheetFrames;
     protected final Vector2 position;
     protected final Rectangle hitbox;
     protected final SpriteAnimator animator;
@@ -38,6 +40,7 @@ public abstract class Entity implements Disposable {
     ) {
         this.fallbackTexture = texture;
         this.directionalSprite = directionalSprite;
+        this.sheetFrames = null;
         this.position = new Vector2(startX, startY);
         this.drawWidth = drawWidth;
         this.drawHeight = drawHeight;

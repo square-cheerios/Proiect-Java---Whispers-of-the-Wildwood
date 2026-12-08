@@ -50,9 +50,29 @@ public class SpriteAnimator implements Disposable {
             boolean moving,
             boolean flipX
     ) {
+        drawAnimatedRegion(
+                batch,
+                new TextureRegion(texture),
+                x, y, width, height, moving, flipX
+        );
+    }
+
+    /**
+     * Deseneaza un TextureRegion (cadru din sprite-sheet) cu umbra si animatie procedurala.
+     */
+    public void drawAnimatedRegion(
+            SpriteBatch batch,
+            TextureRegion region,
+            float x,
+            float y,
+            float width,
+            float height,
+            boolean moving,
+            boolean flipX
+    ) {
         float offsetY;
         float rotation;
-        float scaleX = 1f;
+        float scaleX = flipX ? -1f : 1f;
         float scaleY = 1f;
 
         if (moving) {
@@ -67,15 +87,13 @@ public class SpriteAnimator implements Disposable {
             scaleY = 1f + (float) Math.sin(idleCycle) * 0.02f;
         }
 
-        // Umbra la picioarele personajului (se micsoreaza usor cand sare la pas)
         float shadowScale = 1f - (offsetY * 0.05f);
         float shadowW = width * 0.72f * shadowScale;
         float shadowH = 6f * shadowScale;
         batch.draw(shadowTexture, x + (width - shadowW) / 2f, y - 1f, shadowW, shadowH);
 
-        // Sprite-ul personajului cu pivot la baza (pentru balans natural)
         batch.draw(
-                texture,
+                region,
                 x,
                 y + offsetY,
                 width / 2f,
@@ -84,13 +102,7 @@ public class SpriteAnimator implements Disposable {
                 height,
                 scaleX,
                 scaleY,
-                rotation,
-                0,
-                0,
-                texture.getWidth(),
-                texture.getHeight(),
-                flipX,
-                false
+                rotation
         );
     }
 

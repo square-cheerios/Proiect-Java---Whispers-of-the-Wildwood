@@ -1,11 +1,13 @@
 package com.wildwood.entities;
 
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.wildwood.config.GameConfig;
 import com.wildwood.graphics.DirectionalSprite;
 
 /**
- * NPC sau spirit al padurii cu orientare pe 4 directii spre jucator cand este aproape.
+ * NPC sau animal magic din lume, cu orientare pe 4 directii spre jucator cand este aproape.
  */
 public class Npc extends Entity {
     public enum Attitude {
@@ -15,6 +17,7 @@ public class Npc extends Entity {
     private final String id;
     private final String name;
     private final String dialogueId;
+    private final TextureRegion[][] animalSheet;
     private Attitude attitude;
 
     public Npc(
@@ -34,6 +37,23 @@ public class Npc extends Entity {
         this.name = name;
         this.dialogueId = dialogueId;
         this.attitude = initialAttitude;
+        this.animalSheet = (directionalSprite == null && fallbackTexture != null
+                && fallbackTexture.getWidth() == 128 && fallbackTexture.getHeight() == 128)
+                ? TextureRegion.split(fallbackTexture, 32, 32)
+                : null;
+    }
+
+    @Override
+    public void render(SpriteBatch batch) {
+        if (animalSheet != null) {
+            int row = 0;
+            if (direction == DirectionalSprite.Direction.LEFT) row = 1;
+            else if (direction == DirectionalSprite.Direction.RIGHT) row = 2;
+            else if (direction == DirectionalSprite.Direction.UP) row = 3;
+            animator.drawAnimatedRegion(batch, animalSheet[row][0], position.x, position.y, drawWidth, drawHeight, false, false);
+        } else {
+            super.render(batch);
+        }
     }
 
     public void update(float delta, Player player) {

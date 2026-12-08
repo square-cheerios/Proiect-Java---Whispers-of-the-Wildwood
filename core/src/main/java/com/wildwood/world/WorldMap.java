@@ -3,6 +3,7 @@ package com.wildwood.world;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.Disposable;
 import com.wildwood.config.GameConfig;
@@ -15,9 +16,9 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Lume open-world 120x80 cu tile-uri reale din assets/pack/,
- * apa animata (4 cadre), cladiri (casuta vrajitoarei, sat, castel regal),
- * copaci magici si generare procedurala pe baza de seed.
+ * Lume open-world masiva 160x110 (5120x3520 px) generata diferit in functie de seed.
+ * Foloseste o matrice occupied[][] pentru aliniere curata a tuturor cladirilor,
+ * copacilor, lacurilor si potecilor (fara suprapuneri).
  */
 public class WorldMap implements Disposable {
     public static final int TILE_SIZE = GameConfig.TILE_SIZE;
@@ -26,10 +27,21 @@ public class WorldMap implements Disposable {
 
     private final long seed;
     private final TileType[][] grid = new TileType[MAP_WIDTH][MAP_HEIGHT];
+    private final boolean[][] occupied = new boolean[MAP_WIDTH][MAP_HEIGHT];
     private final Map<TileType, Texture> tileTextures = new EnumMap<>(TileType.class);
     private final Texture[] waterFrames = new Texture[4];
     private final List<WorldProp> props = new ArrayList<>();
     private float waterAnimTime = 0f;
+
+    // Coordonate cheie calculate dinamic din seed (pentru alinierea perfecta a NPC-urilor)
+    public final GridPoint2 witchSpawnTile = new GridPoint2();
+    public final GridPoint2 cauldronTile = new GridPoint2();
+    public final GridPoint2 cottageDoorTile = new GridPoint2();
+    public final GridPoint2 foresterTile = new GridPoint2();
+    public final GridPoint2 foxTile = new GridPoint2();
+    public final GridPoint2 villagePlazaTile = new GridPoint2();
+    public final GridPoint2 castleGateTile = new GridPoint2();
+    public final GridPoint2 pastureTile = new GridPoint2();
 
     public WorldMap(long seed, SpriteLibrary sprites) {
         this.seed = seed;
@@ -55,14 +67,14 @@ public class WorldMap implements Disposable {
         }
         tileTextures.put(TileType.WATER, waterFrames[0]);
 
-        Texture forestGrass = loadTile("pack/wildwood_sprites/tiles/grama_flori.png");
-        tileTextures.put(TileType.TREE, forestGrass);
-        tileTextures.put(TileType.MARKED_TREE, forestGrass);
-        tileTextures.put(TileType.COTTAGE_WALL, forestGrass);
-        tileTextures.put(TileType.COTTAGE_ROOF, forestGrass);
-        tileTextures.put(TileType.VILLAGE_WALL, forestGrass);
-        tileTextures.put(TileType.VILLAGE_ROOF, forestGrass);
-        tileTextures.put(TileType.ROYAL_TENT, forestGrass);
+        Texture flowerGrass = loadTile("pack/wildwood_sprites/tiles/grama_flori.png");
+        tileTextures.put(TileType.TREE, flowerGrass);
+        tileTextures.put(TileType.MARKED_TREE, flowerGrass);
+        tileTextures.put(TileType.COTTAGE_WALL, flowerGrass);
+        tileTextures.put(TileType.COTTAGE_ROOF, flowerGrass);
+        tileTextures.put(TileType.VILLAGE_WALL, flowerGrass);
+        tileTextures.put(TileType.VILLAGE_ROOF, flowerGrass);
+        tileTextures.put(TileType.ROYAL_TENT, flowerGrass);
     }
 
     private void buildProceduralWorld(long worldSeed, SpriteLibrary sprites) {
@@ -70,130 +82,217 @@ public class WorldMap implements Disposable {
 
         for (int x = 0; x < MAP_WIDTH; x++) {
             for (int y = 0; y < MAP_HEIGHT; y++) {
-                boolean border = (x == 0 || y == 0 || x == MAP_WIDTH - 1 || y == MAP_HEIGHT - 1);
-                grid[x][y] = border ? TileType.TREE : (x >= 26 && x <= 70 ? TileType.RUINS : TileType.GRASS);
+                boolean border = (x <= 1 || y <= 1 || x >= MAP_WIDTH - 2 || y >= MAP_HEIGHT - 2);
+                grid[x][y] = border ? TileType.TREE : (x >= 36 && x <= 94 ? TileType.RUINS : TileType.GRASS);
+                occupied[x][y] = border;
             }
         }
 
-        // Poteca principala vest -> est
-        double phase = rng.nextDouble() * Math.PI * 2.0;
-        double freq = 0.07 + rng.nextDouble() * 0.05;
-        for (int x = 8; x <= 106; x++) {
-            int py = 40 + (int) Math.round(Math.sin(x * freq + phase) * 3.0);
-            TileType pathType = (x >= 72) ? TileType.STONE_PATH : TileType.PATH;
-            grid[x][py] = pathType;
-            grid[x][py + 1] = pathType;
-        }
+        // Inaltimi variate de seed pentru Poiana (vest), Padure (centru), Sat & Castel (est)
+        int poianaY = 44 + rng.nextInt(22);      // 44..65
+        int villageY = 42 + rng.nextInt(24);     // 42..65
+        int castleY = 42 + rng.nextInt(24);      // 42..65
+        int foxY = 18 + rng.nextInt(12);         // 18..29 (sudul padurii)
+        int foxX = 48 + rng.nextInt(14);         // 48..61
+        int magicX = 64 + rng.nextInt(14);       // 64..77 (nordul padurii)
+        int magicY = 78 + rng.nextInt(12);       // 78..89
 
-        // Poteca sud spre Izvor & Vulpea/Cerbul Stravechi
-        int deerPathX = 36 + rng.nextInt(6);
-        for (int y = 18; y <= 40; y++) {
-            grid[deerPathX][y] = TileType.PATH;
-            grid[deerPathX + 1][y] = TileType.PATH;
-        }
-
-        // Poteca nord spre Copacul Magic
-        int magicPathX = 50 + rng.nextInt(6);
-        for (int y = 40; y <= 60; y++) {
-            grid[magicPathX][y] = TileType.PATH;
-            grid[magicPathX + 1][y] = TileType.PATH;
-        }
-
-        // 1. POIANA VRAJITOAREI (vest) - Casuta Vrajitoarei + Gradina
+        // 1. POIANA VRAJITOAREI (Vest: x = 10..34)
+        int cottageX = 12;
+        int cottageY = poianaY + 2;
+        reserveRect(cottageX - 2, cottageY - 4, 16, 12);
         props.add(new WorldProp(sprites.get("casa_vrajitoarei"),
-                9 * TILE_SIZE, 45 * TILE_SIZE, 112f, 112f, 14f, 44f, false));
-        props.add(new WorldProp(sprites.get("indicator"),
-                15 * TILE_SIZE, 43 * TILE_SIZE, 28f, 32f, 8f, 10f, false));
-        props.add(new WorldProp(sprites.get("butoi"),
-                13.5f * TILE_SIZE, 45 * TILE_SIZE, 24f, 28f, 4f, 12f, false));
+                cottageX * TILE_SIZE, cottageY * TILE_SIZE, 128f, 128f, 16f, 48f, false));
 
-        for (int x = 18; x <= 24; x++) {
-            for (int y = 44; y <= 48; y++) {
+        witchSpawnTile.set(cottageX + 1, cottageY - 2);
+        cottageDoorTile.set(cottageX + 2, cottageY);
+        cauldronTile.set(cottageX + 5, cottageY);
+
+        props.add(new WorldProp(sprites.get("butoi"),
+                (cottageX + 4) * TILE_SIZE, cottageY * TILE_SIZE, 28f, 32f, 4f, 12f, false));
+        props.add(new WorldProp(sprites.get("indicator"),
+                (cottageX + 6) * TILE_SIZE, (cottageY - 2) * TILE_SIZE, 32f, 32f, 8f, 10f, false));
+
+        // Gradina de farming aliniata la grid (8x4)
+        int gardenX = cottageX + 8;
+        int gardenY = cottageY - 1;
+        reserveRect(gardenX - 1, gardenY - 1, 10, 6);
+        for (int x = gardenX; x < gardenX + 8; x++) {
+            for (int y = gardenY; y < gardenY + 4; y++) {
                 grid[x][y] = TileType.SOIL;
             }
         }
-        fillRect(6, 29 + rng.nextInt(4), 5, 4, TileType.WATER);
 
-        // 2. PADUREA FERMECATA (centru) - Lacuri + Copac Magic + Foisor
-        int lakeX = 28 + rng.nextInt(8);
-        int lakeY = 12 + rng.nextInt(5);
-        fillRect(lakeX, lakeY, 8, 5, TileType.WATER);
+        // Iazul poienii
+        int pondX = 9 + rng.nextInt(4);
+        int pondY = poianaY - 10;
+        fillWater(pondX, pondY, 6, 4);
 
-        int lake2X = 46 + rng.nextInt(8);
-        int lake2Y = 14 + rng.nextInt(5);
-        fillRect(lake2X, lake2Y, 5, 4, TileType.WATER);
+        // 2. DRUM PRINCIPAL (Vest -> Sat -> Castel) cu curbura variata pe seed
+        int midY = 50 + rng.nextInt(10);
+        carvePath(cottageX + 2, cottageY - 2, 55, midY, TileType.PATH);
+        carvePath(55, midY, 104, villageY, TileType.PATH);
+        carvePath(104, villageY, 134, castleY, TileType.STONE_PATH);
 
+        // Drum secundar spre Vulpea Straveche (sud) si Copacul Magic (nord)
+        carvePath(55, midY, foxX, foxY + 2, TileType.PATH);
+        carvePath(66, midY, magicX + 1, magicY - 2, TileType.PATH);
+
+        // 3. PADUREA FERMECATA (Centru)
+        // Poiana Vulpii Stravechi + Lacul padurii
+        reserveRect(foxX - 4, foxY - 4, 12, 10);
+        foxTile.set(foxX, foxY);
+        fillWater(foxX - 10, foxY - 2, 7, 5);
+
+        // Poiana Copacului Magic & Foisorului
+        reserveRect(magicX - 4, magicY - 3, 12, 10);
         props.add(new WorldProp(sprites.get("copac_magic"),
-                magicPathX * TILE_SIZE - 16f, 61 * TILE_SIZE, 96f, 96f, 24f, 32f, false));
+                magicX * TILE_SIZE, magicY * TILE_SIZE, 96f, 96f, 24f, 32f, false));
         props.add(new WorldProp(sprites.get("foisor"),
-                33 * TILE_SIZE, 54 * TILE_SIZE, 88f, 88f, 16f, 28f, false));
+                (magicX - 6) * TILE_SIZE, (magicY - 2) * TILE_SIZE, 96f, 96f, 16f, 32f, false));
+        props.add(new WorldProp(sprites.get("masa"),
+                (magicX - 3) * TILE_SIZE, (magicY - 3) * TILE_SIZE, 32f, 32f, 4f, 14f, false));
 
-        // Copaci reali generati procedural pe seed (brazi, copaci verzi, roz, toamna, cioturi)
+        foresterTile.set(55, midY + 2);
+
+        // Lac secundar in nord-estul padurii
+        fillWater(76 + rng.nextInt(8), 72 + rng.nextInt(10), 7, 5);
+
+        // 4. SATUL DE LA MARGINE (x = 98..124) - Piata aliniata curat
+        int vx = 100;
+        int vy = villageY;
+        villagePlazaTile.set(vx + 6, vy + 2);
+        reserveRect(vx - 2, vy - 10, 26, 24);
+
+        // Piata pavata 16x8
+        fillTerrain(vx, vy, 16, 7, TileType.STONE_PATH);
+        // Fantana in centrul pietei
+        props.add(new WorldProp(sprites.get("fantana"),
+                (vx + 7) * TILE_SIZE, (vy + 2) * TILE_SIZE, 48f, 48f, 8f, 20f, false));
+        // Tarabe de piata aliniate simetric
+        props.add(new WorldProp(sprites.get("taraba"),
+                (vx + 2) * TILE_SIZE, (vy + 4) * TILE_SIZE, 56f, 48f, 6f, 18f, false));
+        props.add(new WorldProp(sprites.get("taraba"),
+                (vx + 11) * TILE_SIZE, (vy + 4) * TILE_SIZE, 56f, 48f, 6f, 18f, false));
+
+        // 4 Case in sat aliniate de jur imprejurul pietei
+        props.add(new WorldProp(sprites.get("casa_albastra"),
+                (vx + 1) * TILE_SIZE, (vy + 8) * TILE_SIZE, 96f, 96f, 12f, 38f, false));
+        props.add(new WorldProp(sprites.get("casa_rosie"),
+                (vx + 10) * TILE_SIZE, (vy + 8) * TILE_SIZE, 96f, 96f, 12f, 38f, false));
+        props.add(new WorldProp(sprites.get("casa_rosie"),
+                (vx + 1) * TILE_SIZE, (vy - 6) * TILE_SIZE, 96f, 96f, 12f, 38f, false));
+        props.add(new WorldProp(sprites.get("casa_albastra"),
+                (vx + 10) * TILE_SIZE, (vy - 6) * TILE_SIZE, 96f, 96f, 12f, 38f, false));
+
+        // Pasunea animalelor (langa sat)
+        pastureTile.set(vx + 6, vy - 13);
+        reserveRect(vx, vy - 18, 16, 10);
+
+        // 5. CASTELUL REGAL (Est: x = 132..152)
+        int cx = 134;
+        int cy = castleY;
+        castleGateTile.set(cx + 2, cy - 1);
+        reserveRect(cx - 3, cy - 6, 18, 18);
+        fillTerrain(cx - 2, cy - 2, 14, 6, TileType.STONE_PATH);
+        props.add(new WorldProp(sprites.get("castel"),
+                cx * TILE_SIZE, (cy + 2) * TILE_SIZE, 160f, 160f, 18f, 64f, false));
+        props.add(new WorldProp(sprites.get("stalp"),
+                (cx - 1) * TILE_SIZE, (cy + 1) * TILE_SIZE, 24f, 44f, 6f, 10f, false));
+        props.add(new WorldProp(sprites.get("stalp"),
+                (cx + 6) * TILE_SIZE, (cy + 1) * TILE_SIZE, 24f, 44f, 6f, 10f, false));
+
+        // 6. COPACI SI DECORATIUNI PROCEDURALE (doar pe celule neocupate!)
         String[] treeKeys = {"brad", "copac_verde", "copac_roz", "copac_toamna"};
-        for (int i = 0; i < 240; i++) {
-            int tx = 3 + rng.nextInt(66);
-            int ty = 3 + rng.nextInt(MAP_HEIGHT - 6);
-            boolean clearCottage = (tx >= 6 && tx <= 27 && ty >= 36 && ty <= 53);
-            boolean clearDeer = (tx >= 32 && tx <= 46 && ty >= 16 && ty <= 26);
-            boolean clearMagic = (tx >= magicPathX - 4 && tx <= magicPathX + 5 && ty >= 58 && ty <= 66);
-            TileType t = grid[tx][ty];
-            if (!clearCottage && !clearDeer && !clearMagic && (t == TileType.GRASS || t == TileType.RUINS)) {
-                String key = treeKeys[rng.nextInt(treeKeys.length)];
-                boolean isStump = (tx >= 52 && rng.nextInt(4) == 0);
-                if (isStump) {
-                    props.add(new WorldProp(sprites.get("ciot"),
-                            tx * TILE_SIZE, ty * TILE_SIZE, 32f, 32f, 6f, 14f, true));
-                } else {
-                    props.add(new WorldProp(sprites.get(key),
-                            tx * TILE_SIZE - 8f, ty * TILE_SIZE, 48f, 64f, 14f, 18f, false));
-                }
+        for (int i = 0; i < 650; i++) {
+            int tx = 3 + rng.nextInt(MAP_WIDTH - 8);
+            int ty = 3 + rng.nextInt(MAP_HEIGHT - 8);
+            if (!isAreaFree(tx, ty, 2, 2)) continue;
+            if (grid[tx][ty] != TileType.GRASS && grid[tx][ty] != TileType.RUINS) continue;
+
+            reserveRect(tx, ty, 2, 2);
+            String key = treeKeys[rng.nextInt(treeKeys.length)];
+            boolean isStump = (tx >= 74 && tx <= 96 && rng.nextInt(4) == 0);
+            if (isStump) {
+                props.add(new WorldProp(sprites.get("ciot"),
+                        tx * TILE_SIZE, ty * TILE_SIZE, 32f, 32f, 6f, 14f, true));
+            } else {
+                props.add(new WorldProp(sprites.get(key),
+                        tx * TILE_SIZE - 8f, ty * TILE_SIZE, 48f, 64f, 14f, 18f, false));
             }
         }
 
-        // Tufisuri si pietre decorative
-        for (int i = 0; i < 60; i++) {
-            int tx = 4 + rng.nextInt(90);
-            int ty = 4 + rng.nextInt(MAP_HEIGHT - 8);
-            if (grid[tx][ty] == TileType.GRASS || grid[tx][ty] == TileType.RUINS) {
+        for (int i = 0; i < 110; i++) {
+            int tx = 4 + rng.nextInt(MAP_WIDTH - 10);
+            int ty = 4 + rng.nextInt(MAP_HEIGHT - 10);
+            if (!occupied[tx][ty] && (grid[tx][ty] == TileType.GRASS || grid[tx][ty] == TileType.RUINS)) {
+                occupied[tx][ty] = true;
                 String key = rng.nextBoolean() ? "tufis" : "piatra_mare";
                 props.add(new WorldProp(sprites.get(key),
                         tx * TILE_SIZE, ty * TILE_SIZE, 28f, 28f, 4f, 12f, false));
             }
         }
-
-        // 3. SATUL DE LA MARGINE (est) - Case reale, Fantana, Tarabe de Piata
-        fillRect(74, 35, 18, 8, TileType.STONE_PATH);
-        props.add(new WorldProp(sprites.get("casa_albastra"),
-                75 * TILE_SIZE, 44 * TILE_SIZE, 96f, 96f, 12f, 38f, false));
-        props.add(new WorldProp(sprites.get("casa_rosie"),
-                84 * TILE_SIZE, 44 * TILE_SIZE, 96f, 96f, 12f, 38f, false));
-        props.add(new WorldProp(sprites.get("casa_albastra"),
-                78 * TILE_SIZE, 26 * TILE_SIZE, 96f, 96f, 12f, 38f, false));
-        props.add(new WorldProp(sprites.get("fantana"),
-                81 * TILE_SIZE, 38 * TILE_SIZE, 48f, 48f, 8f, 20f, false));
-        props.add(new WorldProp(sprites.get("taraba"),
-                76 * TILE_SIZE, 39 * TILE_SIZE, 52f, 46f, 6f, 18f, false));
-        props.add(new WorldProp(sprites.get("taraba"),
-                85 * TILE_SIZE, 39 * TILE_SIZE, 52f, 46f, 6f, 18f, false));
-
-        // 4. PALATUL / CASTELUL REGAL (extrema estica)
-        fillRect(97, 36, 16, 8, TileType.STONE_PATH);
-        props.add(new WorldProp(sprites.get("castel"),
-                100 * TILE_SIZE, 43 * TILE_SIZE, 160f, 160f, 18f, 64f, false));
-        props.add(new WorldProp(sprites.get("stalp"),
-                98 * TILE_SIZE, 42 * TILE_SIZE, 24f, 44f, 6f, 10f, false));
-        props.add(new WorldProp(sprites.get("stalp"),
-                106 * TILE_SIZE, 42 * TILE_SIZE, 24f, 44f, 6f, 10f, false));
     }
 
-    private void fillRect(int x, int y, int w, int h, TileType type) {
+    private void carvePath(int x1, int y1, int x2, int y2, TileType type) {
+        int cx = x1;
+        int cy = y1;
+        while (cx != x2 || cy != y2) {
+            markPath(cx, cy, type);
+            if (cx != x2) cx += Integer.compare(x2, cx);
+            else cy += Integer.compare(y2, cy);
+        }
+        markPath(x2, y2, type);
+    }
+
+    private void markPath(int x, int y, TileType type) {
+        for (int dx = 0; dx <= 1; dx++) {
+            for (int dy = 0; dy <= 1; dy++) {
+                int px = x + dx;
+                int py = y + dy;
+                if (px > 1 && py > 1 && px < MAP_WIDTH - 2 && py < MAP_HEIGHT - 2) {
+                    grid[px][py] = type;
+                    occupied[px][py] = true;
+                }
+            }
+        }
+    }
+
+    private void fillWater(int x, int y, int w, int h) {
+        reserveRect(x - 1, y - 1, w + 2, h + 2);
+        fillTerrain(x, y, w, h, TileType.WATER);
+    }
+
+    private void fillTerrain(int x, int y, int w, int h, TileType type) {
         for (int ix = x; ix < x + w; ix++) {
             for (int iy = y; iy < y + h; iy++) {
                 if (ix > 1 && iy > 1 && ix < MAP_WIDTH - 2 && iy < MAP_HEIGHT - 2) {
                     grid[ix][iy] = type;
+                    occupied[ix][iy] = true;
                 }
             }
         }
+    }
+
+    private void reserveRect(int x, int y, int w, int h) {
+        for (int ix = x; ix < x + w; ix++) {
+            for (int iy = y; iy < y + h; iy++) {
+                if (ix >= 0 && iy >= 0 && ix < MAP_WIDTH && iy < MAP_HEIGHT) {
+                    occupied[ix][iy] = true;
+                }
+            }
+        }
+    }
+
+    private boolean isAreaFree(int x, int y, int w, int h) {
+        for (int ix = x; ix < x + w; ix++) {
+            for (int iy = y; iy < y + h; iy++) {
+                if (ix < 2 || iy < 2 || ix >= MAP_WIDTH - 2 || iy >= MAP_HEIGHT - 2 || occupied[ix][iy]) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     public void update(float delta) {
@@ -249,9 +348,9 @@ public class WorldMap implements Disposable {
 
     public String getZoneName(float worldX) {
         int tx = (int) (worldX / TILE_SIZE);
-        if (tx < 27) return "Poiana Vrajitoarei";
-        if (tx < 71) return "Padurea Fermecata";
-        if (tx < 96) return "Satul de la Margine";
+        if (tx < 36) return "Poiana Vrajitoarei";
+        if (tx < 95) return "Padurea Fermecata";
+        if (tx < 128) return "Satul de la Margine";
         return "Castelul Regal";
     }
 
@@ -269,11 +368,7 @@ public class WorldMap implements Disposable {
 
     @Override
     public void dispose() {
-        for (Texture tex : tileTextures.values()) {
-            tex.dispose();
-        }
-        for (Texture wf : waterFrames) {
-            wf.dispose();
-        }
+        for (Texture tex : tileTextures.values()) tex.dispose();
+        for (Texture wf : waterFrames) wf.dispose();
     }
 }

@@ -41,9 +41,9 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Ecranul principal: integreaza toate sprite-urile din pack, apa animata,
- * cladirile, personajele 4-directii, animalele, farmingul in 4 stadii,
- * alchimia (4 potiuni), storyline-ul pe 4 capitole si cele 3 finaluri.
+ * Ecranul principal v3.0:
+ * Lume 160x110 generata pe seed cu aliniere automata a tuturor NPC-urilor,
+ * 7 NPC-uri interactive, pisicuta Luna, animale, 6 capitole storyline si 3 finaluri.
  */
 public class GameScreen extends ScreenAdapter {
     private interface Renderable {
@@ -74,8 +74,8 @@ public class GameScreen extends ScreenAdapter {
     private final List<Npc> npcs = new ArrayList<>();
     private final List<WildAnimal> animals = new ArrayList<>();
     private final List<Forageable> forageables = new ArrayList<>();
-    private final Vector2 cauldronPos = new Vector2(16f * GameConfig.TILE_SIZE, 45f * GameConfig.TILE_SIZE);
-    private final Vector2 cottageDoorPos = new Vector2(11f * GameConfig.TILE_SIZE, 44.5f * GameConfig.TILE_SIZE);
+    private final Vector2 cauldronPos = new Vector2();
+    private final Vector2 cottageDoorPos = new Vector2();
 
     private boolean showCrafting = false;
     private boolean showAllQuests = false;
@@ -104,10 +104,15 @@ public class GameScreen extends ScreenAdapter {
         this.dialogueManager = new DialogueManager();
         this.hudRenderer = new HudRenderer();
 
-        this.player = new Player(sprites.getDirectional("witch"), 12 * GameConfig.TILE_SIZE, 42 * GameConfig.TILE_SIZE);
-        this.familiar = new Familiar(sprites.get("familiar"), 11 * GameConfig.TILE_SIZE, 41 * GameConfig.TILE_SIZE);
+        float startX = worldMap.witchSpawnTile.x * GameConfig.TILE_SIZE;
+        float startY = worldMap.witchSpawnTile.y * GameConfig.TILE_SIZE;
+        this.player = new Player(sprites.getDirectional("witch"), startX, startY);
+        this.familiar = new Familiar(sprites.get("familiar"), startX - 24f, startY - 8f);
 
-        spawnNpcs();
+        cauldronPos.set(worldMap.cauldronTile.x * GameConfig.TILE_SIZE, worldMap.cauldronTile.y * GameConfig.TILE_SIZE);
+        cottageDoorPos.set(worldMap.cottageDoorTile.x * GameConfig.TILE_SIZE, worldMap.cottageDoorTile.y * GameConfig.TILE_SIZE);
+
+        spawnNpcsAligned();
         spawnAnimals(worldSeed);
         spawnProceduralForageables(worldSeed);
 
@@ -117,47 +122,64 @@ public class GameScreen extends ScreenAdapter {
                 showToast("Salvare incarcata din Slot " + loadSlot + "!");
             }
         } else {
-            showToast("Lume generata (Seed: " + worldSeed + ") | Pisica Luna te insoteste!");
+            showToast("Lume 160x110 generata (Seed: " + worldSeed + ") | Pisica Luna te insoteste!");
         }
         snapCameraToPlayer();
     }
 
-    private void spawnNpcs() {
+    private void spawnNpcsAligned() {
+        int ts = GameConfig.TILE_SIZE;
+        int vx = worldMap.villagePlazaTile.x;
+        int vy = worldMap.villagePlazaTile.y;
+        int cx = worldMap.castleGateTile.x;
+        int cy = worldMap.castleGateTile.y;
+
         npcs.add(new Npc("apothecary", "Apotecara Elena", "apothecary_intro",
                 sprites.getDirectional("apothecary"), null,
-                77 * GameConfig.TILE_SIZE, 38 * GameConfig.TILE_SIZE, 32f, 40f, Npc.Attitude.FRIENDLY));
-        npcs.add(new Npc("forester", "Padurarul Borin", "forester_intro",
-                sprites.getDirectional("forester"), null,
-                52 * GameConfig.TILE_SIZE, 36 * GameConfig.TILE_SIZE, 32f, 40f, Npc.Attitude.HOSTILE));
+                (vx - 3) * ts, (vy + 1) * ts, 32f, 40f, Npc.Attitude.FRIENDLY));
+
+        npcs.add(new Npc("merchant", "Negustorul Radu", "merchant_intro",
+                sprites.getDirectional("villager2"), null,
+                (vx + 5) * ts, (vy + 1) * ts, 32f, 40f, Npc.Attitude.FRIENDLY));
+
         npcs.add(new Npc("child", "Copilul Curios", "child_intro",
                 sprites.getDirectional("child"), null,
-                73 * GameConfig.TILE_SIZE, 40 * GameConfig.TILE_SIZE, 28f, 34f, Npc.Attitude.NEUTRAL));
-        npcs.add(new Npc("captain", "Capitanul Garzii", "captain_intro",
-                sprites.getDirectional("captain"), null,
-                95 * GameConfig.TILE_SIZE, 40 * GameConfig.TILE_SIZE, 32f, 40f, Npc.Attitude.HOSTILE));
+                (vx - 5) * ts, (vy - 1) * ts, 28f, 34f, Npc.Attitude.NEUTRAL));
+
+        npcs.add(new Npc("forester", "Padurarul Borin", "forester_intro",
+                sprites.getDirectional("forester"), null,
+                worldMap.foresterTile.x * ts, worldMap.foresterTile.y * ts, 32f, 40f, Npc.Attitude.HOSTILE));
+
         npcs.add(new Npc("deer", "Vulpea Straveche", "deer_whisper",
                 null, sprites.get("deer"),
-                38 * GameConfig.TILE_SIZE, 20 * GameConfig.TILE_SIZE, 30f, 30f, Npc.Attitude.NEUTRAL));
+                worldMap.foxTile.x * ts, worldMap.foxTile.y * ts, 30f, 30f, Npc.Attitude.NEUTRAL));
+
+        npcs.add(new Npc("captain", "Capitanul Garzii", "captain_intro",
+                sprites.getDirectional("captain"), null,
+                (cx - 4) * ts, cy * ts, 32f, 40f, Npc.Attitude.HOSTILE));
+
         npcs.add(new Npc("king", "Regele Aldric", "king_intro",
                 sprites.getDirectional("king"), null,
-                102 * GameConfig.TILE_SIZE, 41 * GameConfig.TILE_SIZE, 34f, 42f, Npc.Attitude.NEUTRAL));
+                (cx + 2) * ts, (cy + 1) * ts, 34f, 42f, Npc.Attitude.NEUTRAL));
     }
 
     private void spawnAnimals(long seed) {
         Random rng = new Random(seed ^ 0x517cc1b727220a95L);
         String[] forestAnimals = {"rabbit", "fox", "rabbit"};
-        for (int i = 0; i < 10; i++) {
-            int tx = 16 + rng.nextInt(48);
-            int ty = 12 + rng.nextInt(54);
+        for (int i = 0; i < 16; i++) {
+            int tx = 20 + rng.nextInt(70);
+            int ty = 12 + rng.nextInt(82);
             if (!worldMap.isSolid(tx, ty)) {
                 animals.add(new WildAnimal(sprites.get(forestAnimals[i % forestAnimals.length]),
                         tx * GameConfig.TILE_SIZE, ty * GameConfig.TILE_SIZE, 24f));
             }
         }
         String[] farmAnimals = {"sheep", "cow", "chicken", "pig"};
-        for (int i = 0; i < 8; i++) {
-            int tx = 74 + rng.nextInt(18);
-            int ty = 22 + rng.nextInt(12);
+        int px = worldMap.pastureTile.x;
+        int py = worldMap.pastureTile.y;
+        for (int i = 0; i < 10; i++) {
+            int tx = px - 4 + rng.nextInt(10);
+            int ty = py - 2 + rng.nextInt(6);
             if (!worldMap.isSolid(tx, ty)) {
                 animals.add(new WildAnimal(sprites.get(farmAnimals[i % farmAnimals.length]),
                         tx * GameConfig.TILE_SIZE, ty * GameConfig.TILE_SIZE, 26f));
@@ -174,10 +196,10 @@ public class GameScreen extends ScreenAdapter {
         };
         int placed = 0;
         int attempts = 0;
-        while (placed < 45 && attempts < 600) {
+        while (placed < 65 && attempts < 900) {
             attempts++;
-            int tx = 14 + rng.nextInt(56);
-            int ty = 8 + rng.nextInt(64);
+            int tx = 16 + rng.nextInt(78);
+            int ty = 8 + rng.nextInt(92);
             if (!worldMap.isSolid(tx, ty) && worldMap.getTileAt(tx, ty) != TileType.SOIL) {
                 forageables.add(new Forageable(types[placed % types.length], tx, ty));
                 placed++;
@@ -476,7 +498,7 @@ public class GameScreen extends ScreenAdapter {
         }
 
         if (familiar.isPlayerNear(player)) {
-            petFamiliar();
+            dialogueManager.startDialogue("luna_hint");
         }
     }
 
@@ -492,7 +514,7 @@ public class GameScreen extends ScreenAdapter {
             return "[F / E] Planteaza, Uda sau Recolteaza";
         }
         if (familiar.isPlayerNear(player)) {
-            return "[G] Mangaie pisica Luna (+Energie)";
+            return "[E] Vorbeste cu Luna   |   [G] Mangaie (+Energie)";
         }
         return null;
     }

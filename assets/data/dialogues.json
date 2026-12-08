@@ -1,167 +1,242 @@
 {
-  "apothecary_intro": {
-    "speaker": "Apotecara Elena",
+  "luna_hint": {
+    "speaker": "Pisica Luna",
     "lines": [
-      "Bine ai venit in sat, vrajitoare! Nu toti localnicii se tem de magia ta.",
-      "Am nevoie de 2 Ciuperci Luminoase pentru leacuri. Daca le aduci, satenii vor avea mai multa incredere in tine."
+      "Miau! Simt topoarele regelui tot mai aproape de poiana noastra.",
+      "Sfatul meu: culege plante din padure, cultiva Floarea Lunii si Lavanda in gradina, si vorbeste cu satenii din est!"
     ],
     "choices": [
       {
-        "label": "Preda 2 Ciuperci Luminoase (+30 galbeni, +15 Sat)",
+        "label": "Multumesc, Luna! Mergem impreuna.",
+        "forestProtectionDelta": 2,
+        "villagerTrustDelta": 0,
+        "kingAllianceDelta": 0,
+        "reply": "Miau! Sunt mereu pe urmele tale."
+      }
+    ]
+  },
+  "apothecary_intro": {
+    "speaker": "Apotecara Elena",
+    "lines": [
+      "Bine ai venit in Piata Satului, vrajitoare! Oamenii au nevoie de leacuri impotriva frigului.",
+      "Daca aduci 2 Ciuperci Luminoase, vei castiga respectul satului. Poti cumpara si seminte rare de la mine."
+    ],
+    "choices": [
+      {
+        "label": "Preda 2 Ciuperci Luminoase (+40 galbeni, +15 Sat)",
         "requiredItem": "GLOW_MUSHROOM",
         "requiredCount": 2,
         "consumeItem": true,
-        "rewardGold": 30,
+        "rewardGold": 40,
         "completeQuest": "q_apothecary_mushrooms",
         "forestProtectionDelta": 5,
         "villagerTrustDelta": 15,
         "kingAllianceDelta": 0,
-        "reply": "Minunat! Iata 30 de galbeni. Satenii vor sti ca ne-ai ajutat!"
+        "reply": "Minunat! Iata 40 de galbeni. Satenii vor sti ca ne-ai salvat!"
       },
       {
-        "label": "Cumpara 2 Seminte Lunare (-20 galbeni)",
+        "label": "Cumpara 2 Seminte Floarea Lunii (-20 galbeni)",
         "costGold": 20,
         "rewardItem": "MOON_SEED",
         "rewardCount": 2,
         "forestProtectionDelta": 0,
         "villagerTrustDelta": 5,
         "kingAllianceDelta": 0,
-        "reply": "Poftim semintele! Planteaza-le pe pamantul din gradina si uda-le."
+        "reply": "Poftim semintele! Planteaza-le pe solul arat si uda-le."
       },
       {
-        "label": "Revin mai tarziu.",
+        "label": "Cumpara 2 Spori Luminosi (-25 galbeni)",
+        "costGold": 25,
+        "rewardItem": "MUSHROOM_SPORE",
+        "rewardCount": 2,
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": 5,
+        "kingAllianceDelta": 0,
+        "reply": "Sporii cresc rapid daca ii uzi in fiecare zi!"
+      }
+    ]
+  },
+  "merchant_intro": {
+    "speaker": "Negustorul Radu",
+    "lines": [
+      "Buna ziua! Cumpar plante aromate pentru targul mare si vand seminte de Lavanda.",
+      "Daca ai 2 fire de Lavanda proaspata, ti le platesc regeste!"
+    ],
+    "choices": [
+      {
+        "label": "Vinde 2 Lavanda (+45 galbeni, +15 Sat)",
+        "requiredItem": "LAVENDER",
+        "requiredCount": 2,
+        "consumeItem": true,
+        "rewardGold": 45,
+        "completeQuest": "q_merchant_lavender",
+        "forestProtectionDelta": 5,
+        "villagerTrustDelta": 15,
+        "kingAllianceDelta": 0,
+        "reply": "Aroma perfecta! Iata 45 de galbeni. Tot satul vorbeste de gradina ta!"
+      },
+      {
+        "label": "Vinde 1 Floarea Lunii (+25 galbeni)",
+        "requiredItem": "MOON_HERB",
+        "requiredCount": 1,
+        "consumeItem": true,
+        "rewardGold": 25,
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": 5,
+        "kingAllianceDelta": 0,
+        "reply": "O floare rara! Poftim 25 de galbeni."
+      },
+      {
+        "label": "Cumpara 3 Seminte de Lavanda (-20 galbeni)",
+        "costGold": 20,
+        "rewardItem": "LAVENDER_SEED",
+        "rewardCount": 3,
         "forestProtectionDelta": 0,
         "villagerTrustDelta": 0,
         "kingAllianceDelta": 0,
-        "reply": "Paza buna! Cazanul tau de langa casuta te asteapta."
+        "reply": "Sa ai recolta bogata!"
       }
     ]
   },
   "forester_intro": {
     "speaker": "Padurarul Borin",
     "lines": [
-      "Stai departe de poteca mea, vrajitoare! Copacii deja sunt marcati cu semnul coroanei.",
-      "Sau... chiar vrei sa salvezi padurea de topoarele regelui?"
+      "Stai pe loc, vrajitoare! Copacii deja sunt taiati la marginea de est, iar eu m-am ranit incercand sa opresc un car.",
+      "Daca ma ajuti cu o Potiune Rosie de Viata, iti spun ce cauta cu adevarat Regele aici."
     ],
     "choices": [
       {
-        "label": "Vreau sa protejez padurea. Spune-mi ce stii.",
-        "forestProtectionDelta": 10,
-        "villagerTrustDelta": 5,
+        "label": "Ofera 1 Potiune Rosie de Viata (+15 Padure, +10 Sat)",
+        "requiredItem": "HEALING_POTION",
+        "requiredCount": 1,
+        "consumeItem": true,
+        "completeQuest": "q_forester_trust",
+        "forestProtectionDelta": 15,
+        "villagerTrustDelta": 10,
         "kingAllianceDelta": -5,
-        "reply": "Hmm. In sud-vest, langa izvor, traieste un Cerb Stravechi. Daca prepari Infuzia Soaptelor, iti va spune adevarul."
+        "reply": "Multumesc... Nu esti ca vrajitoarele din povesti. Cauta Vulpea Straveche in sudul padurii cu Infuzia Soaptelor!"
       },
       {
-        "label": "Regele are dreptate, regatul trebuie sa creasca.",
+        "label": "Regele are dreptate, regatul trebuie sa se extinda.",
         "forestProtectionDelta": -10,
         "villagerTrustDelta": -5,
-        "kingAllianceDelta": 10,
-        "reply": "Atunci nu avem ce discuta. Pleaca spre tabara regala."
+        "kingAllianceDelta": 15,
+        "reply": "Atunci mergi la Castelul Regal din est si vorbeste cu el."
       },
       {
-        "label": "Doar treceam pe aici.",
+        "label": "Revin mai tarziu cu potiunea.",
         "forestProtectionDelta": 0,
         "villagerTrustDelta": 0,
         "kingAllianceDelta": 0,
-        "reply": "Ai grija pe unde calci."
+        "reply": "Potiunea Rosie se prepara din Musetel + Apa de Izvor la Cazan."
       }
     ]
   },
   "child_intro": {
     "speaker": "Copilul Curios",
     "lines": [
-      "Uau, o vrajitoare adevarata! E adevarat ca poti vorbi cu animalele?",
-      "Am auzit garzile spunand ca regele vrea sa taie toata padurea pana maine!"
+      "Uau, ce pisicuta draguta ai! E adevarat ca poti vorbi cu animalele din padure?",
+      "Am auzit soldatii spunand ca sub Copacul Magic se ascunde o comoara de chihlimbar!"
     ],
     "choices": [
       {
-        "label": "Da, magia mea protejeaza animalele. Nu le voi abandona.",
+        "label": "Da! Magia mea protejeaza toate vietuitoarele padurii.",
         "forestProtectionDelta": 5,
         "villagerTrustDelta": 10,
         "kingAllianceDelta": 0,
-        "reply": "Stiam eu ca esti buna! Le spun tuturor copiilor din sat!"
+        "reply": "Stiam eu ca esti buna! Le spun tuturor din sat sa te sprijine!"
       },
       {
-        "label": "Nu te apropia de padure, e periculos.",
+        "label": "Stai departe de soldati, e periculos.",
         "forestProtectionDelta": 0,
-        "villagerTrustDelta": -5,
+        "villagerTrustDelta": 5,
         "kingAllianceDelta": 0,
-        "reply": "Oh... bine. Ma intorc in sat."
+        "reply": "Bine, promit sa fiu atent!"
       }
     ]
   },
   "captain_intro": {
     "speaker": "Capitanul Garzii",
     "lines": [
-      "Opreste-te! Garnizoana urmareste fiecare miscare a ta in padure.",
-      "Daca te opui ordinelor regale, satenii vor afla ca esti o amenintare."
+      "Opreste-te! Castelul Regal este sub paza stricta. Regele Aldric asteapta un raspuns clar.",
+      "Esti prietena coroanei sau dusmana progresului?"
     ],
     "choices": [
       {
-        "label": "Nu ma tem de voi. Padurea apartine tuturor.",
-        "forestProtectionDelta": 10,
-        "villagerTrustDelta": -5,
-        "kingAllianceDelta": -10,
-        "reply": "Vei raspunde in fata Regelui Aldric!"
+        "label": "Ofera 1 Elixir Auriu Regal pentru a impresiona garda (+15 Coroana)",
+        "requiredItem": "SUN_ELIXIR",
+        "requiredCount": 1,
+        "consumeItem": true,
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": 5,
+        "kingAllianceDelta": 15,
+        "reply": "Un elixir legendar! Treci, Regele te va primi cu onoruri."
       },
       {
-        "label": "Respect legea coroanei. Colaborez cu voi.",
-        "forestProtectionDelta": -10,
+        "label": "Apar padurea cu orice pret! (+10 Padure)",
+        "forestProtectionDelta": 10,
         "villagerTrustDelta": 0,
-        "kingAllianceDelta": 15,
-        "reply": "Bine. Regele te asteapta la cortul sau din est."
+        "kingAllianceDelta": -10,
+        "reply": "Atunci infrunta-l pe Regele Aldric in fata portii!"
+      },
+      {
+        "label": "Merg sa vorbesc cu Regele.",
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": 0,
+        "kingAllianceDelta": 0,
+        "reply": "Regele te asteapta la Castel."
       }
     ]
   },
   "deer_no_potion": {
-    "speaker": "Cerbul Stravechi",
+    "speaker": "Vulpea Straveche",
     "lines": [
-      "*Cerbul te priveste cu ochi stralucitori, dar nu ii poti intelege cuvintele.*",
-      "(Ai nevoie de efectul Infuziei Soaptelor - prepara potiunea la Cazan cu Ciuperca Luminoasa + Iarba Lunii + Seva de Chihlimbar si bea-o cu tasta F.)"
+      "*Vulpea te priveste cu ochi intelepti, dar cuvintele ei suna ca un fosnet de frunze.*",
+      "(Prepara Infuzia Mov a Soaptelor la Cazan si bea-o cu tasta F pentru a o intelege!)"
     ],
     "choices": []
   },
   "deer_whisper": {
-    "speaker": "Cerbul Stravechi",
+    "speaker": "Vulpea Straveche",
     "lines": [
-      "Iti aud gandurile, gardiana... Regele nu vrea doar lemn. Sub radacinile vechi se afla o vena de chihlimbar magic.",
-      "Daca aduni sprijinul satului si protejezi padurea, il poti opri! Iata o binecuvantare a padurii."
+      "In sfarsit ne intelegem, gardiana... Sub radacinile Copacului Magic curge seva de chihlimbar etern.",
+      "Daca Regele taie padurea, izvorul vietii se va seca pentru totdeauna. Iti dau binecuvantarea mea!"
     ],
     "choices": [
       {
-        "label": "Promit sa opresc defrisarea! (+20 Padure)",
+        "label": "Promit sa salvez padurea si animalele! (+25 Padure, +10 Sat)",
         "completeQuest": "q_talk_deer",
-        "forestProtectionDelta": 20,
+        "forestProtectionDelta": 25,
         "villagerTrustDelta": 10,
         "kingAllianceDelta": -10,
-        "reply": "Fie ca spiritul padurii sa mearga cu tine, vrajitoare."
+        "reply": "Mergi la Castelul Regal si infrunta-l pe Regele Aldric!"
       }
     ]
   },
   "king_intro": {
     "speaker": "Regele Aldric",
     "lines": [
-      "Ai venit in sfarsit, vrajitoare. Topoarele noastre sunt pregatite la marginea padurii.",
-      "Este momentul deciziei finale. Ce alegi pentru acest tinut?"
+      "Ai ajuns in fata Castelului Regal, vrajitoare. Armata mea de taietori asteapta un singur semn.",
+      "Aceasta este clipa hotaratoare. Ce viitor alegi pentru Wildwood?"
     ],
     "choices": [
       {
-        "label": "Opresc defrisarea! Padurea si satul vor trai in armonie.",
+        "label": "Opresc defrisarea! Padurea, animalele si satul vor trai in pace.",
         "completeQuest": "q_royal_decision",
         "triggerEnding": true,
         "forestProtectionDelta": 20,
         "villagerTrustDelta": 15,
         "kingAllianceDelta": -25,
-        "reply": "Fie cum vrei! Vom vedea cine stapaneste acest tinut..."
+        "reply": "Vom vedea daca satul si magia ta pot opri vointa coroanei!"
       },
       {
-        "label": "Semnez pactul cu coroana. Iti ofer magia mea!",
+        "label": "Semnez pactul cu coroana! Iti ofer magia mea regatului.",
         "completeQuest": "q_royal_decision",
         "triggerEnding": true,
-        "forestProtectionDelta": -30,
+        "forestProtectionDelta": -35,
         "villagerTrustDelta": -20,
-        "kingAllianceDelta": 45,
-        "reply": "Excelenta alegere! Impreuna vom ridica un imperiu!"
+        "kingAllianceDelta": 50,
+        "reply": "Inteleapta alegere! Impreuna vom stapani intregul continent!"
       },
       {
         "label": "Inca nu sunt pregatita sa decid.",

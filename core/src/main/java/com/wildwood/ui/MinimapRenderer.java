@@ -10,15 +10,16 @@ import com.wildwood.entities.Npc;
 import com.wildwood.entities.Player;
 import com.wildwood.world.TileType;
 import com.wildwood.world.WorldMap;
+import com.wildwood.world.WorldProp;
 
 import java.util.List;
 
 /**
- * Minimap live in coltul dreapta-jos pentru lumea 120x80.
+ * Minimap live pentru lumea 160x110 (afiseaza terenul, cladirile, NPC-urile si jucatorul).
  */
 public class MinimapRenderer implements Disposable {
-    private static final float DRAW_W = 180f;
-    private static final float DRAW_H = 120f;
+    private static final float DRAW_W = 192f;
+    private static final float DRAW_H = 132f;
     private final Texture mapTexture;
     private final Texture dotTexture;
 
@@ -31,6 +32,18 @@ public class MinimapRenderer implements Disposable {
                 pm.drawPixel(x, py);
             }
         }
+        // Desenam reperele (cladiri/copaci) pe minimap
+        for (WorldProp p : map.getProps()) {
+            int tx = Math.max(0, Math.min(WorldMap.MAP_WIDTH - 1, (int) (p.x / GameConfig.TILE_SIZE)));
+            int ty = Math.max(0, Math.min(WorldMap.MAP_HEIGHT - 1, (int) (p.y / GameConfig.TILE_SIZE)));
+            int py = WorldMap.MAP_HEIGHT - 1 - ty;
+            if (p.width >= 120) pm.setColor(new Color(0xdc2626ff)); // Castel / Casuta
+            else if (p.width >= 80) pm.setColor(new Color(0xea580cff)); // Case / Foisor
+            else if (p.marked) pm.setColor(new Color(0xf59e0bff)); // Cioturi
+            else pm.setColor(new Color(0x14331fff)); // Copaci
+            pm.fillRectangle(tx, Math.max(0, py - 1), p.width >= 80 ? 3 : 2, p.width >= 80 ? 3 : 2);
+        }
+
         mapTexture = new Texture(pm);
         mapTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         pm.dispose();
@@ -50,13 +63,8 @@ public class MinimapRenderer implements Disposable {
             case STONE_PATH: return new Color(0x64748bff);
             case SOIL: return new Color(0x5c3a21ff);
             case WATER: return new Color(0x2563ebff);
-            case RUINS: return new Color(0x6b7280ff);
-            case COTTAGE_WALL:
-            case COTTAGE_ROOF: return new Color(0x7e22ceff);
-            case VILLAGE_WALL:
-            case VILLAGE_ROOF: return new Color(0xc2410cff);
-            case ROYAL_TENT: return new Color(0xdc2626ff);
-            default: return new Color(0x22543dff);
+            case RUINS: return new Color(0x1b4332ff);
+            default: return new Color(0x2d6a4fff);
         }
     }
 

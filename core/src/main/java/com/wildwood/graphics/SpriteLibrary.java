@@ -66,13 +66,13 @@ public class SpriteLibrary implements Disposable {
 
         // Pisica vrajitoarei & animale
         loadFile("familiar", "pack/Personaje_joc/pisica.png");
-        loadFile("deer", "pack/wildwood_extra/vulpe.png");
-        loadFile("fox", "pack/wildwood_extra/vulpe.png");
-        loadFile("rabbit", "pack/wildwood_extra/iepure.png");
-        loadFile("sheep", "pack/wildwood_extra/oaie.png");
-        loadFile("cow", "pack/wildwood_extra/vaca.png");
-        loadFile("chicken", "pack/wildwood_extra/gaina.png");
-        loadFile("pig", "pack/wildwood_extra/porc.png");
+        loadFile("deer", "pack/wildwood_extra/animale/vulpe.png");
+        loadFile("fox", "pack/wildwood_extra/animale/vulpe.png");
+        loadFile("rabbit", "pack/wildwood_extra/animale/iepure.png");
+        loadFile("sheep", "pack/wildwood_extra/animale/oaie.png");
+        loadFile("cow", "pack/wildwood_extra/animale/vaca.png");
+        loadFile("chicken", "pack/wildwood_extra/animale/gaina.png");
+        loadFile("pig", "pack/wildwood_extra/animale/porc.png");
 
         // Cazan & Unelte
         loadFile("cauldron", "pack/potiuni/ceaun_vrajitoare.png");
@@ -80,20 +80,20 @@ public class SpriteLibrary implements Disposable {
         loadFile("bow", "pack/unelte_arme/arc_vanator.png");
         textures.put("watering_can", makeWateringCan());
 
-        // Plante & flori din pack/plante_32/ si pack/wildwood_sprites/objects/
-        loadFile("moon_herb", "pack/plante_32/floarea_lunii.png");
-        loadFile("lavender", "pack/plante_32/lavanda.png");
+        // Plante & flori din pack/plante_32/flori/ si pack/wildwood_sprites/objects/
+        loadFile("moon_herb", "pack/plante_32/flori/floarea_lunii.png");
+        loadFile("lavender", "pack/plante_32/flori/lavanda.png");
         loadFile("glow_mushroom", "pack/wildwood_sprites/objects/ciuperca_luminoasa.png");
         loadFile("red_mushroom", "pack/wildwood_sprites/objects/ciuperca_rosie.png");
-        loadFile("wind_leaf", "pack/plante_32/musetel.png");
-        loadFile("amber_sap", "pack/plante_32/mac_rosu.png");
+        loadFile("wind_leaf", "pack/plante_32/flori/musetel.png");
+        loadFile("amber_sap", "pack/plante_32/flori/mac_rosu.png");
         loadFile("spring_water", "pack/potiuni/potiune_albastra_fiola.png");
-        loadFile("seed", "pack/plante_32/floarea_lunii_0.png");
+        loadFile("seed", "pack/wildwood_sprites/plante/floarea_lunii_0.png");
 
         // Stadii crestere Floarea Lunii & Lavanda (0..3)
         for (int i = 0; i <= 3; i++) {
-            loadFile("moon_stage_" + i, "pack/plante_32/floarea_lunii_" + i + ".png");
-            loadFile("lav_stage_" + i, "pack/plante_32/lavanda_" + i + ".png");
+            loadFile("moon_stage_" + i, "pack/wildwood_sprites/plante/floarea_lunii_" + i + ".png");
+            loadFile("lav_stage_" + i, "pack/wildwood_sprites/plante/lavanda_" + i + ".png");
         }
 
         // Potiuni reale
@@ -110,8 +110,8 @@ public class SpriteLibrary implements Disposable {
         loadFile("taraba", "pack/wildwood_sprites/objects/taraba_piata.png");
         loadFile("fantana", "pack/wildwood_sprites/objects/fantana.png");
         loadFile("foisor", "pack/gradina/foisor.png");
-        loadFile("masa", "pack/gradina/masa_fata.png");
-        loadFile("stalp", "pack/gradina/stalp_fata.png");
+        loadFile("masa", "pack/gradina/masa_rotunda.png");
+        loadFile("stalp", "pack/gradina/stalp_lumina_aprins.png");
         loadFile("indicator", "pack/wildwood_sprites/objects/indicator.png");
         loadFile("butoi", "pack/wildwood_sprites/objects/butoi.png");
 
@@ -119,7 +119,7 @@ public class SpriteLibrary implements Disposable {
         loadFile("copac_verde", "pack/wildwood_sprites/objects/copac_verde.png");
         loadFile("copac_roz", "pack/wildwood_sprites/objects/copac_roz.png");
         loadFile("copac_toamna", "pack/wildwood_sprites/objects/copac_toamna.png");
-        loadFile("copac_magic", "pack/wildwood_extra/copac_magic_64x64.png");
+        loadFile("copac_magic", "pack/wildwood_extra/copac_magic/copac_magic_64x64.png");
         loadFile("ciot", "pack/wildwood_sprites/objects/ciot_copac.png");
         loadFile("tufis", "pack/wildwood_sprites/objects/tufis.png");
         loadFile("piatra_mare", "pack/wildwood_sprites/objects/piatra_mare.png");

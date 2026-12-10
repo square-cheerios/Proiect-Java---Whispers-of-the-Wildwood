@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
@@ -34,6 +35,7 @@ import com.wildwood.world.FarmingSystem;
 import com.wildwood.world.Forageable;
 import com.wildwood.world.TileType;
 import com.wildwood.world.WorldMap;
+import com.wildwood.world.WeatherSystem;
 import com.wildwood.world.WorldProp;
 
 import java.util.ArrayList;
@@ -84,6 +86,8 @@ public class GameScreen extends ScreenAdapter {
     private float toastTimer = 0f;
     private float totalTime = 0f;
     private float fireflyTimer = 0f;
+    private final WeatherSystem weather;
+    private float rainWaterTimer = 0f;
 
     public GameScreen(WildwoodGame game, long worldSeed, int loadSlot) {
         this.game = game;
@@ -103,6 +107,8 @@ public class GameScreen extends ScreenAdapter {
         this.questManager = new QuestManager();
         this.dialogueManager = new DialogueManager();
         this.hudRenderer = new HudRenderer();
+        this.weather = new WeatherSystem(worldSeed);
+        this.dialogueManager.setQuestManager(questManager);
 
         float startX = worldMap.witchSpawnTile.x * GameConfig.TILE_SIZE;
         float startY = worldMap.witchSpawnTile.y * GameConfig.TILE_SIZE;
@@ -247,6 +253,7 @@ public class GameScreen extends ScreenAdapter {
         }
 
         renderWorldSorted();
+        renderQuestMarkers();
         particles.render(game.batch, sprites.get("pixel"));
 
         Color ambient = dayNight.getAmbientOverlayColor();
@@ -255,6 +262,10 @@ public class GameScreen extends ScreenAdapter {
             game.batch.draw(sprites.get("pixel"), 0, 0, worldMap.getWorldWidth(), worldMap.getWorldHeight());
             game.batch.setColor(Color.WHITE);
         }
+        weather.render(game.batch, sprites.get("pixel"),
+                camera.position.x - viewport.getWorldWidth() / 2f,
+                camera.position.y - viewport.getWorldHeight() / 2f,
+                viewport.getWorldWidth(), viewport.getWorldHeight());
         game.batch.end();
 
         hudRenderer.render(
@@ -266,7 +277,7 @@ public class GameScreen extends ScreenAdapter {
                 inventory,
                 dayNight,
                 worldSeed,
-                worldMap.getZoneName(player.getCenterX()),
+                worldMap.getZoneName(player.getCenterX()) + (weather.isRaining() ? "  [Ploaie]" : ""),
                 buildInteractPrompt(),
                 dialogueManager,
                 storyState,
@@ -332,6 +343,16 @@ public class GameScreen extends ScreenAdapter {
         particles.update(delta);
         questManager.updateProgress(inventory);
 
+        String weatherMsg = weather.update(delta, dayNight.getDay());
+        if (weatherMsg != null) showToast(weatherMsg);
+        if (weather.isRaining()) {
+            rainWaterTimer += delta;
+            if (rainWaterTimer >= 5f) {
+                rainWaterTimer = 0f;
+                farming.waterAll();
+            }
+        }
+
         for (Forageable f : forageables) f.update(delta);
         for (Npc npc : npcs) npc.update(delta, player);
         for (WildAnimal animal : animals) animal.update(delta, worldMap);
@@ -362,9 +383,14 @@ public class GameScreen extends ScreenAdapter {
         if (dialogueManager.isActive()) {
             player.stopMoving(delta);
             if (dialogueManager.isShowingChoices()) {
-                if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) dialogueManager.choose(0, storyState, inventory, questManager);
-                else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) dialogueManager.choose(1, storyState, inventory, questManager);
-                else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) dialogueManager.choose(2, storyState, inventory, questManager);
+                for (int ci = 0; ci < 5; ci++) {
+                    if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + ci)) {
+                        dialogueManager.choose(ci, storyState, inventory, questManager);
+                        break;
+                    }
+                }
+                
+                
             } else if (Gdx.input.isKeyJustPressed(Input.Keys.E) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
                 dialogueManager.advance(storyState);
             }
@@ -411,6 +437,52 @@ public class GameScreen extends ScreenAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.F)) handleUseOrFarm();
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) handleInteract();
         if (Gdx.input.isKeyJustPressed(Input.Keys.G) && familiar.isPlayerNear(player)) petFamiliar();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.T)) sellSelected();
+    }
+
+    /** Vinde obiectul selectat Negustorului Radu (60% din valoarea lui). */
+    private void sellSelected() {
+        Npc n = getNearestNpc();
+        if (n == null || !"merchant".equals(n.getId())) return;
+        Inventory.Slot sel = inventory.getSelectedSlot();
+        if (sel == null || sel.type.getCategory() == ItemType.Category.TOOL || sel.type.getGoldValue() <= 0) {
+            showToast("Nu poti vinde acest obiect.");
+            return;
+        }
+        ItemType t = sel.type;
+        int price = Math.max(1, Math.round(t.getGoldValue() * 0.6f));
+        inventory.removeItem(t, 1);
+        inventory.addGold(price);
+        particles.spawnFloatingText(n.getCenterX() - 20f, n.getTopY() + 10f, "+" + price + " galbeni", Color.GOLD);
+        showToast("Ai vandut 1 x " + t.getDisplayName() + " pentru " + price + " galbeni.");
+    }
+
+    /** Marcaj '!' deasupra NPC-urilor care au o misiune disponibila. */
+    private void renderQuestMarkers() {
+        if (dialogueManager.isActive()) return;
+        Texture mark = sprites.get("ui_exclaim");
+        for (Npc n : npcs) {
+            if (!npcHasQuest(n.getId())) continue;
+            float bob = (float) Math.sin(totalTime * 4f + n.getX()) * 2f;
+            game.batch.draw(mark, n.getCenterX() - 9f, n.getTopY() + 4f + bob, 18f, 16f);
+        }
+    }
+
+    private boolean npcHasQuest(String id) {
+        QuestManager.Quest main = questManager.getCurrentActiveQuest();
+        if (main != null) {
+            if ("q_apothecary_mushrooms".equals(main.id) && "apothecary".equals(id)) return true;
+            if ("q_merchant_lavender".equals(main.id) && "merchant".equals(id)) return true;
+            if ("q_forester_trust".equals(main.id) && "forester".equals(id)) return true;
+            if ("q_talk_deer".equals(main.id) && "deer".equals(id)) return true;
+            if ("q_royal_decision".equals(main.id) && "king".equals(id)) return true;
+        }
+        switch (id) {
+            case "child": return !questManager.isCompleted("sq_child_poppy");
+            case "merchant": return !questManager.isCompleted("sq_merchant_chamomile");
+            case "apothecary": return !questManager.isCompleted("sq_apothecary_swift");
+            default: return false;
+        }
     }
 
     private void petFamiliar() {
@@ -509,7 +581,8 @@ public class GameScreen extends ScreenAdapter {
         if (isNearCauldron()) return "[E / C] Foloseste Cazanul de Potiuni";
         if (isNearCottageDoor()) return "[E] Dormi in casuta (urmatoarea zi)";
         Npc near = getNearestNpc();
-        if (near != null) return "[E] Vorbeste cu " + near.getName();
+        if (near != null) return "[E] Vorbeste cu " + near.getName()
+                + ("merchant".equals(near.getId()) ? "   |   [T] Vinde obiectul selectat" : "");
         if (worldMap.getTileAt(player.getTileX(), player.getTileY()) == TileType.SOIL) {
             return "[F / E] Planteaza, Uda sau Recolteaza";
         }

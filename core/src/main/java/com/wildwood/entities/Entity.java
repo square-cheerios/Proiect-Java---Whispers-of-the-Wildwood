@@ -80,6 +80,10 @@ public abstract class Entity implements Disposable {
         return position.x + drawWidth / 2f;
     }
 
+    public float getTopY() {
+        return position.y + drawHeight;
+    }
+
     public float getCenterY() {
         return position.y + drawHeight / 2f;
     }

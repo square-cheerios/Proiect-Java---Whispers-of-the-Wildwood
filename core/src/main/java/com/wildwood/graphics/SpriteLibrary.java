@@ -127,6 +127,16 @@ public class SpriteLibrary implements Disposable {
         // UI
         loadFile("ui_location", "pack/ui/caseta_locatie_crem.png");
         loadFile("ui_pin", "pack/ui/pin_locatie.png");
+        loadFile("ui_exclaim", "pack/wildwood_sprites/ui/balon_exclamare.png");
+
+        // Garduri (32x32): colturi, laturi si poarta
+        loadFile("fence_EW", "pack/wildwood_extra/garduri/gard_EW.png");
+        loadFile("fence_NS", "pack/wildwood_extra/garduri/gard_NS.png");
+        loadFile("fence_NE", "pack/wildwood_extra/garduri/gard_NE.png");
+        loadFile("fence_NW", "pack/wildwood_extra/garduri/gard_NW.png");
+        loadFile("fence_ES", "pack/wildwood_extra/garduri/gard_ES.png");
+        loadFile("fence_SW", "pack/wildwood_extra/garduri/gard_SW.png");
+        loadFile("fence_gate", "pack/wildwood_extra/garduri/poarta_deschisa.png");
 
         textures.put("pixel", makePixel());
     }

@@ -61,6 +61,11 @@ public class DialogueManager {
     private int lineIndex = 0;
     private String replyText = null;
     private boolean pendingEnding = false;
+    private QuestManager questRef;
+
+    public void setQuestManager(QuestManager questManager) {
+        this.questRef = questManager;
+    }
 
     public DialogueManager() {
         root = new JsonReader().parse(Gdx.files.internal("data/dialogues.json"));
@@ -112,6 +117,10 @@ public class DialogueManager {
     }
 
     public boolean canChoose(Choice c, Inventory inv) {
+        // Optiunile care finalizeaza o misiune pot fi folosite o singura data
+        if (questRef != null && !c.completeQuest.isEmpty() && questRef.isCompleted(c.completeQuest)) {
+            return false;
+        }
         if (c.requiredItem != null && !inv.hasItem(c.requiredItem, c.requiredCount)) {
             return false;
         }
@@ -123,7 +132,7 @@ public class DialogueManager {
         if (index < 0 || index >= choices.size()) return;
         Choice c = choices.get(index);
         if (!canChoose(c, inv)) {
-            replyText = "Nu ai obiectele sau galbenii necesari pentru aceasta optiune.";
+            replyText = "Nu poti alege asta acum (obiecte lipsa sau misiune deja rezolvata).";
             return;
         }
 

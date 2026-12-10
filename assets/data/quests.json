@@ -40,6 +40,33 @@
     "requiredCount": 0
   },
   {
+    "id": "sq_child_poppy",
+    "chapter": "Misiune secundara",
+    "side": true,
+    "title": "Floarea Copilului",
+    "description": "Copilul Curios vrea un Mac Rosu pentru mama lui. Culege unul din padure si du-i-l in sat.",
+    "requiredItem": "AMBER_SAP",
+    "requiredCount": 1
+  },
+  {
+    "id": "sq_merchant_chamomile",
+    "chapter": "Misiune secundara",
+    "side": true,
+    "title": "Musetel pentru Targ",
+    "description": "Negustorul Radu cumpara 3 Musetel Salbatic (cauta-l prin padure).",
+    "requiredItem": "WIND_LEAF",
+    "requiredCount": 3
+  },
+  {
+    "id": "sq_apothecary_swift",
+    "chapter": "Misiune secundara",
+    "side": true,
+    "title": "Graba Apotecarei",
+    "description": "Apotecara Elena are nevoie de un Elixir Albastru Pas Iute pentru un mesager al satului.",
+    "requiredItem": "SWIFT_POTION",
+    "requiredCount": 1
+  },
+  {
     "id": "q_royal_decision",
     "chapter": "Capitolul VI - Judecata Wildwood",
     "title": "Soarta Padurii",

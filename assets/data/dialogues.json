@@ -53,6 +53,20 @@
         "villagerTrustDelta": 5,
         "kingAllianceDelta": 0,
         "reply": "Sporii cresc rapid daca ii uzi in fiecare zi!"
+      },
+      {
+        "label": "Ofera 1 Elixir Albastru Pas Iute (+50 galbeni, +3 Seminte Lavanda)",
+        "requiredItem": "SWIFT_POTION",
+        "requiredCount": 1,
+        "consumeItem": true,
+        "rewardGold": 50,
+        "rewardItem": "LAVENDER_SEED",
+        "rewardCount": 3,
+        "completeQuest": "sq_apothecary_swift",
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": 10,
+        "kingAllianceDelta": 0,
+        "reply": "Cu elixirul asta mesagerul ajunge inaintea ploii! Multumesc, vrajitoare!"
       }
     ]
   },
@@ -95,6 +109,18 @@
         "villagerTrustDelta": 0,
         "kingAllianceDelta": 0,
         "reply": "Sa ai recolta bogata!"
+      },
+      {
+        "label": "Vinde 3 Musetel Salbatic (+60 galbeni)",
+        "requiredItem": "WIND_LEAF",
+        "requiredCount": 3,
+        "consumeItem": true,
+        "rewardGold": 60,
+        "completeQuest": "sq_merchant_chamomile",
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": 8,
+        "kingAllianceDelta": 0,
+        "reply": "Musetel proaspat! Ceaiul meu va fi cel mai cautat din targ. Iata 60 de galbeni!"
       }
     ]
   },
@@ -152,6 +178,18 @@
         "villagerTrustDelta": 5,
         "kingAllianceDelta": 0,
         "reply": "Bine, promit sa fiu atent!"
+      },
+      {
+        "label": "Daruieste-i un Mac Rosu (+30 galbeni)",
+        "requiredItem": "AMBER_SAP",
+        "requiredCount": 1,
+        "consumeItem": true,
+        "rewardGold": 30,
+        "completeQuest": "sq_child_poppy",
+        "forestProtectionDelta": 0,
+        "villagerTrustDelta": 10,
+        "kingAllianceDelta": 0,
+        "reply": "Mama va fi atat de fericita! Tine, am gasit 30 de galbeni in buzunar!"
       }
     ]
   },

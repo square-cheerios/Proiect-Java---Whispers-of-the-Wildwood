@@ -206,7 +206,7 @@ public class HudRenderer implements Disposable {
         if (showAllQuests) {
             for (QuestManager.Quest q : quests.getQuests()) {
                 smallFont.setColor(q.completed ? new Color(0x4ade80ff) : new Color(0xfef08aff));
-                smallFont.draw(batch, (q.completed ? "[OK] " : "[ ] ") + q.title, qx, qy);
+                smallFont.draw(batch, (q.completed ? "[OK] " : "[ ] ") + q.title + (q.side ? " (secundara)" : ""), qx, qy);
                 qy -= 20f;
                 smallFont.setColor(new Color(0xe2e8f0ff));
                 layout.setText(smallFont, q.description, smallFont.getColor(), 384f, Align.left, true);
@@ -306,13 +306,13 @@ public class HudRenderer implements Disposable {
 
             if (dialogue.isShowingChoices()) {
                 List<DialogueManager.Choice> choices = dialogue.getChoices();
-                float cy = 110;
+                float cy = 112;
                 for (int i = 0; i < choices.size(); i++) {
                     DialogueManager.Choice c = choices.get(i);
                     boolean avail = dialogue.canChoose(c, inv);
                     smallFont.setColor(avail ? new Color(0xd8b4feff) : new Color(0x94a3b8ff));
                     smallFont.draw(batch, "[" + (i + 1) + "] " + c.label, 68, cy);
-                    cy -= 25;
+                    cy -= 22;
                 }
             } else {
                 smallFont.setColor(new Color(0xcbd5e1ff));

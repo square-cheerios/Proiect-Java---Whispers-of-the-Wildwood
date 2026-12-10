@@ -48,6 +48,15 @@ public class FarmingSystem {
         }
     }
 
+    /** Uda toate culturile (folosit cand ploua). */
+    public void waterAll() {
+        for (CropPlot plot : plots.values()) {
+            if (plot.stage < 3) {
+                plot.watered = true;
+            }
+        }
+    }
+
     public void advanceNightGrowth() {
         for (CropPlot plot : plots.values()) {
             if (plot.watered && plot.stage < 3) {

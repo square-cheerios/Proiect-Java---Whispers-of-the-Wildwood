@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Gestioneaza misiunile si progresul pe capitole (Storyline).
+ * Gestioneaza misiunile principale (storyline pe capitole) si cele secundare.
  */
 public class QuestManager {
     public static class Quest {
@@ -20,15 +20,18 @@ public class QuestManager {
         public final String description;
         public final ItemType requiredItem;
         public final int requiredCount;
+        public final boolean side;
         public boolean completed = false;
 
-        public Quest(String id, String chapter, String title, String description, ItemType requiredItem, int requiredCount) {
+        public Quest(String id, String chapter, String title, String description,
+                     ItemType requiredItem, int requiredCount, boolean side) {
             this.id = id;
             this.chapter = chapter;
             this.title = title;
             this.description = description;
             this.requiredItem = requiredItem;
             this.requiredCount = requiredCount;
+            this.side = side;
         }
     }
 
@@ -45,7 +48,8 @@ public class QuestManager {
                     q.getString("title"),
                     q.getString("description"),
                     reqItem,
-                    q.getInt("requiredCount", 0)
+                    q.getInt("requiredCount", 0),
+                    q.getBoolean("side", false)
             ));
         }
     }
@@ -67,15 +71,31 @@ public class QuestManager {
         }
     }
 
+    public boolean isCompleted(String id) {
+        for (Quest q : quests) {
+            if (q.id.equals(id)) return q.completed;
+        }
+        return false;
+    }
+
     public List<Quest> getQuests() {
         return quests;
     }
 
+    /** Prima misiune principala nefinalizata (misiunile secundare sunt ignorate). */
     public Quest getCurrentActiveQuest() {
         for (Quest q : quests) {
-            if (!q.completed) return q;
+            if (!q.side && !q.completed) return q;
         }
         return null;
+    }
+
+    public int getPendingSideQuestCount() {
+        int n = 0;
+        for (Quest q : quests) {
+            if (q.side && !q.completed) n++;
+        }
+        return n;
     }
 
     public String getCurrentChapter() {

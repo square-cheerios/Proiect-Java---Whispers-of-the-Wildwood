@@ -123,6 +123,9 @@ public class WorldMap implements Disposable {
             }
         }
 
+        // Gard in jurul gradinii (poarta spre sud)
+        addFenceRing(sprites, gardenX - 1, gardenY - 1, 10, 6, gardenX + 3);
+
         // Iazul poienii
         int pondX = 9 + rng.nextInt(4);
         int pondY = poianaY - 10;
@@ -130,7 +133,7 @@ public class WorldMap implements Disposable {
 
         // 2. DRUM PRINCIPAL (Vest -> Sat -> Castel) cu curbura variata pe seed
         int midY = 50 + rng.nextInt(10);
-        carvePath(cottageX + 2, cottageY - 2, 55, midY, TileType.PATH);
+        carvePath(cottageX + 2, cottageY - 4, 55, midY, TileType.PATH);
         carvePath(55, midY, 104, villageY, TileType.PATH);
         carvePath(104, villageY, 134, castleY, TileType.STONE_PATH);
 
@@ -188,6 +191,7 @@ public class WorldMap implements Disposable {
         // Pasunea animalelor (langa sat)
         pastureTile.set(vx + 6, vy - 13);
         reserveRect(vx, vy - 18, 16, 10);
+        addFenceRing(sprites, vx, vy - 17, 16, 9, vx + 8);
 
         // 5. CASTELUL REGAL (Est: x = 132..152)
         int cx = 134;
@@ -232,6 +236,36 @@ public class WorldMap implements Disposable {
                         tx * TILE_SIZE, ty * TILE_SIZE, 28f, 28f, 4f, 12f, false));
             }
         }
+    }
+
+    /** Deseneaza un gard dreptunghiular aliniat la grid, cu o poarta pe latura de jos. */
+    private void addFenceRing(SpriteLibrary sprites, int x0, int y0, int w, int h, int gateX) {
+        int x1 = x0 + w - 1;
+        int y1 = y0 + h - 1;
+        for (int x = x0; x <= x1; x++) {
+            for (int row = 0; row < 2; row++) {
+                boolean bottom = (row == 0);
+                int y = bottom ? y0 : y1;
+                String key;
+                if (x == x0) key = bottom ? "fence_NE" : "fence_ES";
+                else if (x == x1) key = bottom ? "fence_NW" : "fence_SW";
+                else key = "fence_EW";
+                if (bottom && x == gateX) key = "fence_gate";
+                addFencePiece(sprites, key, x, y);
+            }
+        }
+        for (int y = y0 + 1; y < y1; y++) {
+            addFencePiece(sprites, "fence_NS", x0, y);
+            addFencePiece(sprites, "fence_NS", x1, y);
+        }
+    }
+
+    private void addFencePiece(SpriteLibrary sprites, String key, int x, int y) {
+        TileType t = grid[x][y];
+        // Pe poteci/apa nu punem gard (devine trecere naturala)
+        if (t == TileType.PATH || t == TileType.STONE_PATH || t == TileType.WATER) return;
+        boolean gate = "fence_gate".equals(key);
+        props.add(new WorldProp(sprites.get(key), x * TILE_SIZE, y * TILE_SIZE, 32f, 32f, 0f, gate ? 0f : 10f, false));
     }
 
     private void carvePath(int x1, int y1, int x2, int y2, TileType type) {

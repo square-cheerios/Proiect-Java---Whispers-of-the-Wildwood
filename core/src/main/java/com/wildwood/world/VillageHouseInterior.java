@@ -7,167 +7,148 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.wildwood.entities.Player;
 import com.wildwood.graphics.SpriteLibrary;
+import java.util.Arrays;
+import java.util.Comparator;
 
-/** Interioare simple, proportionale, fara televizoare sau elemente moderne. */
+/** Four individual village homes, built from inspected Super Retro World sprites. */
 public class VillageHouseInterior {
-    private static final float X = 136f, Y = 24f, W = 240f, H = 206f;
-    private final int variant;
-
-    private final Texture bed = load("bed");
-    private final Texture table = load("table");
-    private final Texture chair = load("chair");
-    private final Texture plant = load("plant");
-    private final Texture shelf = load("shelf");
-    private final Texture fireplace = load("fireplace");
+    private static final float S = 1.25f, X = 76f, Y = 30f, H = 176f, W = 288f;
+    private final Texture room;
+    private final Prop[] props;
+    private final Rectangle main = bounds(10,48,268,107);
+    private final Rectangle threshold = bounds(126,149,36,22);
+    private final Rectangle exit = bounds(122,151,44,22);
+    private final Rectangle bed;
 
     private static Texture load(String name) {
-        Texture t = new Texture(Gdx.files.internal("retro/" + name + ".png"));
+        Texture t = new Texture(Gdx.files.internal("village_interiors/" + name + ".png"));
         t.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         return t;
     }
-
-    private final Rectangle room = new Rectangle(X, Y, W, H);
-    private final Rectangle door = new Rectangle(X + 104f, Y, 32f, 22f);
-    private final Rectangle bedZone;
-    private final Rectangle[] solids;
-
-    public VillageHouseInterior(int variant) {
-        this.variant = variant;
-        switch (variant % 4) {
-            case 0 -> {
-                bedZone = new Rectangle(X + 174f, Y + 58f, 38f, 48f);
-                solids = new Rectangle[]{
-                        new Rectangle(X + 150f, Y + 48f, 64f, 52f),
-                        new Rectangle(X + 18f, Y + 128f, 40f, 34f),
-                        new Rectangle(X + 70f, Y + 86f, 62f, 26f),
-                        new Rectangle(X + 168f, Y + 132f, 34f, 30f)
-                };
-            }
-            case 1 -> {
-                bedZone = new Rectangle(X + 22f, Y + 64f, 38f, 48f);
-                solids = new Rectangle[]{
-                        new Rectangle(X + 16f, Y + 54f, 54f, 56f),
-                        new Rectangle(X + 170f, Y + 124f, 40f, 34f),
-                        new Rectangle(X + 92f, Y + 82f, 58f, 26f),
-                        new Rectangle(X + 26f, Y + 146f, 32f, 24f)
-                };
-            }
-            case 2 -> {
-                bedZone = new Rectangle(X + 166f, Y + 120f, 38f, 48f);
-                solids = new Rectangle[]{
-                        new Rectangle(X + 156f, Y + 110f, 58f, 58f),
-                        new Rectangle(X + 16f, Y + 126f, 42f, 34f),
-                        new Rectangle(X + 82f, Y + 52f, 62f, 26f),
-                        new Rectangle(X + 174f, Y + 42f, 34f, 28f)
-                };
-            }
-            default -> {
-                bedZone = new Rectangle(X + 28f, Y + 118f, 38f, 48f);
-                solids = new Rectangle[]{
-                        new Rectangle(X + 20f, Y + 108f, 56f, 58f),
-                        new Rectangle(X + 172f, Y + 48f, 40f, 34f),
-                        new Rectangle(X + 88f, Y + 78f, 62f, 26f),
-                        new Rectangle(X + 22f, Y + 38f, 32f, 24f)
-                };
-            }
-        }
+    private static Rectangle bounds(float x, float y, float w, float h) {
+        return new Rectangle(X+x*S, Y+(H-y-h)*S, w*S, h*S);
     }
-
-    public float spawnX() { return X + 112f; }
-    public float spawnY() { return Y + 20f; }
-
+    private static final class Prop {
+        final Texture texture;
+        final Rectangle art, solid;
+        final boolean bed;
+        Prop(String name,int x,int y,int w,int h,int fx,int fy,int fw,int fh,boolean bed) {
+            texture=load(name); art=bounds(x,y,w,h); solid=bounds(fx,fy,fw,fh); this.bed=bed;
+        }
+        void draw(SpriteBatch batch) { batch.draw(texture,art.x,art.y,art.width,art.height); }
+        float groundY() { return solid.y; }
+    }
+    public VillageHouseInterior(int variant) {
+        int v = Math.floorMod(variant, 4);
+        room = load("room_" + v);
+        switch(v) {
+            case 0:
+                props = new Prop[] {
+                    new Prop("house_0_0", 31, 13, 33, 48, 34, 52, 27, 9, false),
+                    new Prop("house_0_1", 13, 39, 16, 28, 14, 57, 14, 9, false),
+                    new Prop("house_0_2", 68, 40, 15, 23, 69, 53, 13, 9, false),
+                    new Prop("house_0_3", 140, 43, 30, 30, 141, 63, 28, 9, false),
+                    new Prop("house_0_4", 213, 50, 24, 38, 215, 60, 20, 27, true),
+                    new Prop("house_0_5", 244, 49, 19, 26, 245, 65, 17, 9, false),
+                    new Prop("house_0_7", 24, 103, 23, 29, 25, 122, 21, 9, false),
+                    new Prop("house_0_8", 107, 103, 23, 29, 108, 122, 21, 9, false),
+                    new Prop("house_0_9", 62, 100, 30, 30, 63, 120, 28, 9, false),
+                    new Prop("house_0_11", 219, 118, 32, 31, 220, 139, 30, 9, false),
+                    new Prop("house_0_12", 16, 132, 15, 24, 17, 146, 13, 9, false),
+                    new Prop("house_0_13", 258, 132, 11, 16, 259, 138, 9, 9, false)
+                };
+                break;
+            case 1:
+                props = new Prop[] {
+                    new Prop("house_1_0", 17, 12, 33, 48, 20, 51, 27, 9, false),
+                    new Prop("house_1_1", 63, 40, 30, 30, 64, 60, 28, 9, false),
+                    new Prop("house_1_2", 116, 33, 37, 32, 117, 55, 35, 9, false),
+                    new Prop("house_1_4", 180, 39, 29, 30, 181, 59, 27, 9, false),
+                    new Prop("house_1_5", 237, 50, 24, 38, 239, 60, 20, 27, true),
+                    new Prop("house_1_6", 120, 90, 52, 34, 122, 103, 48, 19, false),
+                    new Prop("house_1_7", 99, 91, 16, 20, 100, 101, 14, 9, false),
+                    new Prop("house_1_8", 99, 115, 16, 20, 100, 125, 14, 9, false),
+                    new Prop("house_1_9", 176, 91, 16, 20, 177, 101, 14, 9, false),
+                    new Prop("house_1_10", 176, 115, 16, 20, 177, 125, 14, 9, false),
+                    new Prop("house_1_13", 20, 107, 39, 17, 21, 114, 37, 9, false),
+                    new Prop("house_1_14", 16, 131, 15, 24, 17, 145, 13, 9, false),
+                    new Prop("house_1_15", 239, 117, 30, 29, 240, 136, 28, 9, false),
+                    new Prop("house_1_16", 224, 135, 10, 15, 225, 140, 8, 9, false)
+                };
+                break;
+            case 2:
+                props = new Prop[] {
+                    new Prop("house_2_0", 25, 54, 24, 38, 27, 64, 20, 27, true),
+                    new Prop("house_2_1", 59, 48, 26, 28, 60, 66, 24, 9, false),
+                    new Prop("house_2_2", 117, 40, 32, 32, 118, 62, 30, 9, false),
+                    new Prop("house_2_3", 153, 40, 32, 32, 154, 62, 30, 9, false),
+                    new Prop("house_2_4", 233, 13, 33, 48, 236, 52, 27, 9, false),
+                    new Prop("house_2_5", 209, 44, 15, 23, 210, 57, 13, 9, false),
+                    new Prop("house_2_6", 158, 97, 23, 29, 159, 116, 21, 9, false),
+                    new Prop("house_2_7", 196, 101, 28, 25, 197, 116, 26, 9, false),
+                    new Prop("house_2_8", 237, 97, 23, 29, 238, 116, 21, 9, false),
+                    new Prop("house_2_10", 18, 118, 30, 29, 19, 137, 28, 9, false),
+                    new Prop("house_2_11", 53, 131, 15, 24, 54, 145, 13, 9, false),
+                    new Prop("house_2_12", 84, 126, 30, 28, 85, 144, 28, 9, false),
+                    new Prop("house_2_14", 260, 133, 14, 22, 261, 145, 12, 9, false)
+                };
+                break;
+            case 3:
+                props = new Prop[] {
+                    new Prop("house_3_0", 18, 40, 32, 31, 19, 61, 30, 9, false),
+                    new Prop("house_3_1", 57, 40, 29, 30, 58, 60, 27, 9, false),
+                    new Prop("house_3_2", 125, 13, 33, 48, 128, 52, 27, 9, false),
+                    new Prop("house_3_3", 219, 40, 29, 30, 220, 60, 27, 9, false),
+                    new Prop("house_3_4", 254, 42, 15, 24, 255, 56, 13, 9, false),
+                    new Prop("house_3_5", 27, 89, 51, 34, 29, 104, 47, 18, false),
+                    new Prop("house_3_8", 84, 96, 16, 20, 85, 106, 14, 9, false),
+                    new Prop("house_3_9", 23, 137, 38, 16, 24, 143, 36, 9, false),
+                    new Prop("house_3_10", 77, 131, 15, 24, 78, 145, 13, 9, false),
+                    new Prop("house_3_11", 184, 77, 30, 27, 185, 94, 28, 9, false),
+                    new Prop("house_3_12", 165, 81, 16, 20, 166, 91, 14, 9, false),
+                    new Prop("house_3_14", 229, 112, 24, 38, 231, 122, 20, 27, true),
+                    new Prop("house_3_15", 199, 129, 21, 25, 200, 144, 19, 9, false)
+                };
+                break;
+            default: throw new IllegalStateException("Invalid house variant");
+        }
+        Rectangle found = null;
+        for (Prop p : props) if (p.bed) found = p.solid;
+        bed = found;
+        Arrays.sort(props, Comparator.comparingDouble(Prop::groundY).reversed());
+    }
+    public float spawnX() { return X + 144*S - 16f; }
+    public float spawnY() { return Y + (H-144)*S - 8f; }
+    private boolean inside(float x,float y) { return main.contains(x,y) || threshold.contains(x,y); }
     public boolean blocked(Rectangle b) {
-        if (b.x < room.x + 8f || b.y < room.y + 4f || b.x + b.width > room.x + room.width - 8f || b.y + b.height > room.y + room.height - 8f) return true;
-        for (Rectangle r : solids) if (r.overlaps(b)) return true;
+        if (!inside(b.x,b.y) || !inside(b.x+b.width,b.y) || !inside(b.x,b.y+b.height) || !inside(b.x+b.width,b.y+b.height)) return true;
+        for (Prop p : props) if (p.solid.overlaps(b)) return true;
         return false;
     }
-
-    private void rect(SpriteBatch b, SpriteLibrary s, int rgba, float x, float y, float w, float h) {
-        b.setColor(new Color(rgba));
-        b.draw(s.get("pixel"), x, y, w, h);
-        b.setColor(Color.WHITE);
-    }
-
-    private void drawWindow(SpriteBatch b, SpriteLibrary s, float x, float y) {
-        rect(b, s, 0x845638ff, x, y, 26f, 34f);
-        rect(b, s, 0xdceeffff, x + 3f, y + 3f, 20f, 28f);
-        rect(b, s, 0x845638ff, x + 11f, y + 3f, 2f, 28f);
-    }
-
-    private void drawSofa(SpriteBatch b, SpriteLibrary s, float x, float y) {
-        rect(b, s, 0x72492dff, x, y, 42f, 16f);
-        rect(b, s, 0xbd9a62ff, x + 2f, y + 2f, 38f, 12f);
-        rect(b, s, 0x72492dff, x + 3f, y + 16f, 36f, 10f);
-        rect(b, s, 0xcebb7fff, x + 6f, y + 18f, 30f, 5f);
-    }
-
-    private void baseRoom(SpriteBatch b, SpriteLibrary s, int rugOuter, int rugInner) {
-        rect(b, s, 0x5e3b26ff, X - 8f, Y - 8f, W + 16f, H + 16f);
-        rect(b, s, 0xd59969ff, X, Y + 28f, W, H - 28f); // pereti
-        rect(b, s, 0xa16d43ff, X, Y, W, 28f); // pardoseala lemn mai inchis
-        for (int i = 0; i < 9; i++) rect(b, s, 0x8b5b37ff, X + i * 26f, Y, 2f, 28f);
-        for (int i = 0; i < 6; i++) rect(b, s, 0xc98d5cff, X, Y + 50f + i * 24f, W, 2f);
-        drawWindow(b, s, X + 24f, Y + 146f);
-        drawWindow(b, s, X + W - 50f, Y + 146f);
-        rect(b, s, rugOuter, X + 74f, Y + 38f, 92f, 52f);
-        rect(b, s, rugInner, X + 82f, Y + 46f, 76f, 36f);
-    }
-
-    public void render(SpriteBatch b, SpriteLibrary s, Player p) {
-        switch (variant % 4) {
-            case 0 -> {
-                baseRoom(b, s, 0x7d4a2eff, 0xae714bff);
-                b.draw(shelf, X + 18f, Y + 124f, 34f, 46f);
-                drawSofa(b, s, X + 160f, Y + 138f);
-                b.draw(table, X + 76f, Y + 82f, 54f, 36f);
-                b.draw(chair, X + 58f, Y + 86f, 20f, 28f);
-                b.draw(plant, X + 172f, Y + 120f, 22f, 34f);
-                b.draw(plant, X + 196f, Y + 46f, 20f, 30f);
-                b.draw(bed, X + 166f, Y + 44f, 54f, 72f);
-            }
-            case 1 -> {
-                baseRoom(b, s, 0x37556fff, 0x6d93b7ff);
-                b.draw(fireplace, X + 166f, Y + 120f, 48f, 66f);
-                drawSofa(b, s, X + 22f, Y + 140f);
-                b.draw(table, X + 96f, Y + 80f, 52f, 34f);
-                b.draw(chair, X + 150f, Y + 82f, 20f, 28f);
-                b.draw(shelf, X + 24f, Y + 40f, 32f, 44f);
-                b.draw(plant, X + 180f, Y + 38f, 22f, 34f);
-                b.draw(bed, X + 14f, Y + 50f, 54f, 72f);
-            }
-            case 2 -> {
-                baseRoom(b, s, 0x6e4f77ff, 0x9a7eb1ff);
-                b.draw(shelf, X + 18f, Y + 124f, 34f, 46f);
-                drawSofa(b, s, X + 168f, Y + 38f);
-                b.draw(table, X + 86f, Y + 48f, 54f, 36f);
-                b.draw(chair, X + 144f, Y + 52f, 20f, 28f);
-                b.draw(plant, X + 172f, Y + 34f, 22f, 34f);
-                b.draw(plant, X + 30f, Y + 112f, 20f, 30f);
-                b.draw(bed, X + 158f, Y + 104f, 54f, 72f);
-            }
-            default -> {
-                baseRoom(b, s, 0x5a703bff, 0x8ca764ff);
-                b.draw(fireplace, X + 170f, Y + 44f, 48f, 66f);
-                drawSofa(b, s, X + 24f, Y + 42f);
-                b.draw(table, X + 92f, Y + 78f, 54f, 36f);
-                b.draw(chair, X + 72f, Y + 80f, 20f, 28f);
-                b.draw(shelf, X + 22f, Y + 134f, 34f, 46f);
-                b.draw(plant, X + 178f, Y + 134f, 22f, 34f);
-                b.draw(bed, X + 20f, Y + 104f, 54f, 72f);
-            }
+    public void render(SpriteBatch batch, SpriteLibrary sprites, Player player) {
+        batch.setColor(Color.WHITE);
+        batch.draw(room,X,Y,W*S,H*S);
+        boolean drawn = false;
+        for (Prop p : props) {
+            if (!drawn && player.getHitbox().y >= p.groundY()) { player.render(batch); drawn=true; }
+            p.draw(batch);
         }
-        p.render(b);
+        if (!drawn) player.render(batch);
     }
-
-    public String prompt(Player p) {
-        float x = p.getHitbox().x + p.getHitbox().width / 2f;
-        float y = p.getHitbox().y + p.getHitbox().height / 2f;
-        if (door.contains(x, y)) return "[E] Iesi din casa";
-        if (bedZone.contains(x, y)) return "[E] Dormi pana dimineata";
+    private static float distanceTo(Rectangle r, float x, float y) {
+        float dx = Math.max(0f, Math.max(r.x-x, x-(r.x+r.width)));
+        float dy = Math.max(0f, Math.max(r.y-y, y-(r.y+r.height)));
+        return (float)Math.sqrt(dx*dx+dy*dy);
+    }
+    public String prompt(Player player) {
+        Rectangle b = player.getHitbox();
+        float cx=b.x+b.width/2f, cy=b.y+b.height/2f;
+        if (exit.contains(cx,cy)) return "[E] Iesi din casa";
+        if (bed != null && distanceTo(bed,cx,cy) <= 17f) return "[E] Dormi pana dimineata";
         return null;
     }
-
     public void dispose() {
-        bed.dispose(); table.dispose(); chair.dispose(); plant.dispose(); shelf.dispose(); fireplace.dispose();
+        room.dispose();
+        for (Prop p : props) p.texture.dispose();
     }
 }

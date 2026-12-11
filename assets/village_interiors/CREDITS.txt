@@ -1,0 +1,1 @@
+Super Retro World Interior Pack (atlas_16x.png and animation/fire2.png), user-supplied. Individual sprite crops and room compositions for Whispers of the Wildwood. No modern objects or full atlas distributed. The supplied Interior Pack archive contains no licence text; verify its author terms before any public redistribution.

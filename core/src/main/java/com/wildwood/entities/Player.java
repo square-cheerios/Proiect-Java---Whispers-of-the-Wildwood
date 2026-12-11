@@ -27,6 +27,10 @@ public class Player extends Entity {
     }
 
     public void update(float delta, WorldMap map, List<Npc> npcs) {
+        move(delta, hitbox -> map.collidesWithWorld(hitbox) || collidesWithNpcs(npcs));
+    }
+
+    public void move(float delta, java.util.function.Predicate<com.badlogic.gdx.math.Rectangle> blocked) {
         updateAnimation(delta);
         if (swiftTimer > 0f) swiftTimer = Math.max(0f, swiftTimer - delta);
         if (whisperTimer > 0f) whisperTimer = Math.max(0f, whisperTimer - delta);
@@ -67,7 +71,7 @@ public class Player extends Entity {
         float oldX = position.x;
         position.x += dx;
         syncHitbox();
-        if (map.collidesWithWorld(hitbox) || collidesWithNpcs(npcs)) {
+        if (blocked.test(hitbox)) {
             position.x = oldX;
             syncHitbox();
         }
@@ -75,7 +79,7 @@ public class Player extends Entity {
         float oldY = position.y;
         position.y += dy;
         syncHitbox();
-        if (map.collidesWithWorld(hitbox) || collidesWithNpcs(npcs)) {
+        if (blocked.test(hitbox)) {
             position.y = oldY;
             syncHitbox();
         }

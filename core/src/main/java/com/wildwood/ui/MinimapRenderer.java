@@ -69,19 +69,25 @@ public class MinimapRenderer implements Disposable {
     }
 
     public void render(SpriteBatch batch, float screenX, float screenY, Player player, List<Npc> npcs) {
-        batch.setColor(0.05f, 0.04f, 0.1f, 0.9f);
-        batch.draw(dotTexture, screenX - 3, screenY - 3, DRAW_W + 6, DRAW_H + 6);
-        batch.setColor(Color.WHITE);
-        batch.draw(mapTexture, screenX, screenY, DRAW_W, DRAW_H);
+        renderLarge(batch, screenX, screenY, DRAW_W, DRAW_H, player, npcs, n -> false);
+    }
 
-        float sx = DRAW_W / (WorldMap.MAP_WIDTH * GameConfig.TILE_SIZE);
-        float sy = DRAW_H / (WorldMap.MAP_HEIGHT * GameConfig.TILE_SIZE);
+    public void renderLarge(SpriteBatch batch, float screenX, float screenY, float width, float height, Player player, List<Npc> npcs, java.util.function.Predicate<Npc> quest) {
+        batch.setColor(0.05f, 0.04f, 0.1f, 0.9f);
+        batch.draw(dotTexture, screenX - 3, screenY - 3, width + 6, height + 6);
+        batch.setColor(Color.WHITE);
+        batch.draw(mapTexture, screenX, screenY, width, height);
+
+        float sx = width / (WorldMap.MAP_WIDTH * GameConfig.TILE_SIZE);
+        float sy = height / (WorldMap.MAP_HEIGHT * GameConfig.TILE_SIZE);
 
         for (Npc npc : npcs) {
             float nx = screenX + npc.getCenterX() * sx;
             float ny = screenY + npc.getCenterY() * sy;
             batch.setColor("king".equals(npc.getId()) ? new Color(0xfacc15ff) : new Color(0x38bdf8ff));
-            batch.draw(dotTexture, nx - 2, ny - 2, 4, 4);
+            if (quest.test(npc)) batch.setColor(Color.YELLOW);
+            float size = width > 300 ? 8 : 4;
+            batch.draw(dotTexture, nx - size/2, ny - size/2, size, size);
         }
 
         float px = screenX + player.getCenterX() * sx;

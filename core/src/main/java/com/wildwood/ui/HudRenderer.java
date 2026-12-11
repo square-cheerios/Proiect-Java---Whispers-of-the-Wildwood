@@ -172,7 +172,7 @@ public class HudRenderer implements Disposable {
         batch.begin();
 
         // Minimap in coltul dreapta-jos
-        if (!dialogue.isActive() && story.getEnding() == StoryState.EndingType.NONE) {
+        if (!dialogue.isActive() && story.getEnding() == StoryState.EndingType.NONE && !"Casa vrajitoarei".equals(zoneName) && !"Sala Tronului".equals(zoneName) && !"Casa din sat".equals(zoneName)) {
             minimap.render(batch, w - 196, 18, player, npcs);
             smallFont.setColor(new Color(0xcbd5e1ff));
             smallFont.draw(batch, "Seed: " + worldSeed, w - 196, 156);
@@ -189,7 +189,10 @@ public class HudRenderer implements Disposable {
                         + "  |  Coroana: " + story.getKingAlliance(),
                 26, h - 48);
 
-        String buffs = "ESC: Pauza | C: Cazan | Q: Toate Misiunile";
+        String buffs = "ESC: Pauza | Q: Toate Misiunile";
+        if ("Casa vrajitoarei".equals(zoneName) || !"Sala Tronului".equals(zoneName) && !"Casa din sat".equals(zoneName)) {
+            buffs = "ESC: Pauza | C: Cazan | Q: Toate Misiunile";
+        }
         if (player.isSwiftActive()) buffs += "  [Pas Iute " + (int) player.getSwiftTimer() + "s]";
         if (player.isWhisperActive()) buffs += "  [Soapte " + (int) player.getWhisperTimer() + "s]";
         smallFont.setColor(new Color(0xc4b5fdff));
@@ -302,7 +305,7 @@ public class HudRenderer implements Disposable {
             font.setColor(new Color(0xe0a938ff));
             font.draw(batch, dialogue.getSpeaker(), 60, 200);
             font.setColor(Color.WHITE);
-            font.draw(batch, dialogue.getCurrentText(), 60, 168, w - 120, -1, true);
+            font.draw(batch, dialogue.getVisibleText(), 60, 168, w - 120, -1, true);
 
             if (dialogue.isShowingChoices()) {
                 List<DialogueManager.Choice> choices = dialogue.getChoices();

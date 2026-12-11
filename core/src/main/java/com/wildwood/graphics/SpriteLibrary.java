@@ -141,6 +141,34 @@ public class SpriteLibrary implements Disposable {
         textures.put("pixel", makePixel());
     }
 
+    private Texture loadTintedTree(String key, String path, Color leafColor) {
+        Pixmap src = new Pixmap(Gdx.files.internal(path));
+        Pixmap out = new Pixmap(src.getWidth(), src.getHeight(), Pixmap.Format.RGBA8888);
+        Color c = new Color();
+        for (int y = 0; y < src.getHeight(); y++) {
+            for (int x = 0; x < src.getWidth(); x++) {
+                c.set(src.getPixel(x, y));
+                if (c.a < 0.01f) { out.drawPixel(x, y, 0); continue; }
+                if (c.g > c.r * 1.08f && c.g > c.b * 1.08f) {
+                    float luma = (c.r + c.g + c.b) / 3f;
+                    float shade = Math.max(0.38f, Math.min(1.18f, 0.35f + luma));
+                    Color tinted = new Color(
+                            Math.min(1f, leafColor.r * shade),
+                            Math.min(1f, leafColor.g * shade),
+                            Math.min(1f, leafColor.b * shade), c.a);
+                    out.drawPixel(x, y, Color.rgba8888(tinted));
+                } else {
+                    out.drawPixel(x, y, src.getPixel(x, y));
+                }
+            }
+        }
+        Texture t = new Texture(out);
+        t.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        textures.put(key, t);
+        src.dispose(); out.dispose();
+        return t;
+    }
+
     private Texture loadFile(String key, String path) {
         Texture t = new Texture(Gdx.files.internal(path));
         t.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);

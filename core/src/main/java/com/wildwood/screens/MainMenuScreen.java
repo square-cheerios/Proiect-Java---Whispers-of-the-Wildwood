@@ -92,6 +92,12 @@ public class MainMenuScreen extends ScreenAdapter {
         installInputProcessor();
     }
 
+    @Override
+    public void show() {
+        game.audio.stopAmbience();
+        game.audio.music("menu_theme.ogg", 0.25f);
+    }
+
     private void refreshSlots() {
         for (int i = 0; i < GameConfig.MAX_SAVE_SLOTS; i++) {
             slotSummaries[i] = SaveManager.getSlotSummary(i + 1);
@@ -130,40 +136,51 @@ public class MainMenuScreen extends ScreenAdapter {
     private void handleClick(float x, float y) {
         if (currentTab == MenuTab.HOME) {
             if (homeBtns[0].contains(x, y)) {
+                game.audio.play("confirm-1.wav", 0.45f);
                 currentTab = MenuTab.NEW_GAME;
             } else if (homeBtns[1].contains(x, y)) {
+                game.audio.play("confirm-1.wav", 0.45f);
                 refreshSlots();
                 currentTab = MenuTab.LOAD_SLOTS;
             } else if (homeBtns[2].contains(x, y)) {
+                game.audio.play("confirm-1.wav", 0.45f);
                 currentTab = MenuTab.CONTROLS;
             } else if (homeBtns[3].contains(x, y)) {
+                game.audio.play("confirm-1.wav", 0.45f);
                 Gdx.app.exit();
             }
         } else if (currentTab == MenuTab.NEW_GAME) {
             if (btnStartSeed.contains(x, y)) {
+                game.audio.play("confirm-1.wav", 0.45f);
                 startNewGame();
             } else if (btnRandomSeed.contains(x, y)) {
+                game.audio.play("confirm-1.wav", 0.45f);
                 randomizeSeed();
             } else if (btnBack.contains(x, y)) {
+                game.audio.play("confirm-1.wav", 0.45f);
                 currentTab = MenuTab.HOME;
             }
         } else if (currentTab == MenuTab.LOAD_SLOTS) {
             for (int i = 0; i < GameConfig.MAX_SAVE_SLOTS; i++) {
                 if (slotBtns[i].contains(x, y) && slotSummaries[i].exists) {
+                    game.audio.play("confirm-1.wav", 0.45f);
                     loadGameSlot(i + 1);
                     return;
                 }
                 if (deleteBtns[i].contains(x, y) && slotSummaries[i].exists) {
+                    game.audio.play("confirm-1.wav", 0.45f);
                     SaveManager.deleteSlot(i + 1);
                     refreshSlots();
                     return;
                 }
             }
             if (btnSimpleBack.contains(x, y)) {
+                game.audio.play("confirm-1.wav", 0.45f);
                 currentTab = MenuTab.HOME;
             }
         } else if (currentTab == MenuTab.CONTROLS) {
             if (btnSimpleBack.contains(x, y)) {
+                game.audio.play("confirm-1.wav", 0.45f);
                 currentTab = MenuTab.HOME;
             }
         }
@@ -222,6 +239,7 @@ public class MainMenuScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         handleKeyboardShortcuts();
+        if (game.getScreen() != this) return;
         animator.update(delta);
         particles.update(delta);
 
@@ -343,11 +361,11 @@ public class MainMenuScreen extends ScreenAdapter {
             smallFont.setColor(Color.WHITE);
             String[] lines = {
                     "- WASD / Sageti: Deplasare prin cele 4 zone ale lumii",
-                    "- E / Space: Culege plante, vorbeste cu NPC-uri, foloseste Cazanul, dormi la casuta",
+                    "- E / Space: Culege plante, vorbeste cu NPC-uri, foloseste Cazanul, intra in casuta",
                     "- 1..9: Selectare obiect din hotbar",
                     "- F: Planteaza seminte / Uda cu stropitoarea / Recolteaza / Bea potiunea",
                     "- C: Meniu Cazan (prepara potiuni) | Q: Lista de misiuni",
-                    "- ESC: Meniu Pauza (Salveaza in Slot 1/2/3 sau intoarcere la Meniu)"
+                    "- M: Harta lumii | F2: Setari audio | ESC: Pauza / Iesire din casa"
             };
             float ly = 415;
             for (String line : lines) {

@@ -11,7 +11,7 @@
     "id": "q_merchant_lavender",
     "chapter": "Capitolul II - Piata Satului",
     "title": "Parfum de Lavanda",
-    "description": "Cultiva sau culege 2 Lavanda si vinde-le Negustorului Radu din Piata.",
+    "description": "Cultiva sau culege 2 Lavanda si vinde-le Negustoresei Mara din Piata.",
     "requiredItem": "LAVENDER",
     "requiredCount": 2
   },
@@ -53,7 +53,7 @@
     "chapter": "Misiune secundara",
     "side": true,
     "title": "Musetel pentru Targ",
-    "description": "Negustorul Radu cumpara 3 Musetel Salbatic (cauta-l prin padure).",
+    "description": "Negustoreasa Mara cumpara 3 Musetel Salbatic (cauta-l prin padure).",
     "requiredItem": "WIND_LEAF",
     "requiredCount": 3
   },

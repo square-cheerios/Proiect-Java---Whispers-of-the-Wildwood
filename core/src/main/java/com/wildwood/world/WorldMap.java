@@ -41,6 +41,7 @@ public class WorldMap implements Disposable {
     public final GridPoint2 foxTile = new GridPoint2();
     public final GridPoint2 villagePlazaTile = new GridPoint2();
     public final GridPoint2 castleGateTile = new GridPoint2();
+    public final GridPoint2[] villageHouseDoorTiles = { new GridPoint2(), new GridPoint2(), new GridPoint2(), new GridPoint2() };
     public final GridPoint2 pastureTile = new GridPoint2();
 
     public WorldMap(long seed, SpriteLibrary sprites) {
@@ -187,6 +188,10 @@ public class WorldMap implements Disposable {
                 (vx + 1) * TILE_SIZE, (vy - 6) * TILE_SIZE, 96f, 96f, 12f, 38f, false));
         props.add(new WorldProp(sprites.get("casa_albastra"),
                 (vx + 10) * TILE_SIZE, (vy - 6) * TILE_SIZE, 96f, 96f, 12f, 38f, false));
+        villageHouseDoorTiles[0].set(vx + 2, vy + 8);
+        villageHouseDoorTiles[1].set(vx + 11, vy + 8);
+        villageHouseDoorTiles[2].set(vx + 2, vy - 6);
+        villageHouseDoorTiles[3].set(vx + 11, vy - 6);
 
         // Pasunea animalelor (langa sat)
         pastureTile.set(vx + 6, vy - 13);
@@ -196,7 +201,7 @@ public class WorldMap implements Disposable {
         // 5. CASTELUL REGAL (Est: x = 132..152)
         int cx = 134;
         int cy = castleY;
-        castleGateTile.set(cx + 2, cy - 1);
+        castleGateTile.set(cx + 2, cy + 1);
         reserveRect(cx - 3, cy - 6, 18, 18);
         fillTerrain(cx - 2, cy - 2, 14, 6, TileType.STONE_PATH);
         props.add(new WorldProp(sprites.get("castel"),

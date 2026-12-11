@@ -78,6 +78,19 @@ public class GameScreen extends ScreenAdapter {
     private final List<Forageable> forageables = new ArrayList<>();
     private final Vector2 cauldronPos = new Vector2();
     private final Vector2 cottageDoorPos = new Vector2();
+    private final Vector2 castleDoorPos = new Vector2();
+    private final Vector2[] villageDoorPos = { new Vector2(), new Vector2(), new Vector2(), new Vector2() };
+
+    private final com.wildwood.world.CottageInterior cottage = new com.wildwood.world.CottageInterior();
+    private final com.wildwood.world.CastleInterior castle = new com.wildwood.world.CastleInterior();
+    private final com.wildwood.world.VillageHouseInterior[] villageHouses = {
+            new com.wildwood.world.VillageHouseInterior(0),
+            new com.wildwood.world.VillageHouseInterior(1),
+            new com.wildwood.world.VillageHouseInterior(2),
+            new com.wildwood.world.VillageHouseInterior(3)
+    };
+    private int interiorMode = 0; // 0 lume, 1 casa vrajitoarei, 2 castel, 3..6 case sat
+    private float outsideX, outsideY;
 
     private boolean showCrafting = false;
     private boolean showAllQuests = false;
@@ -88,6 +101,7 @@ public class GameScreen extends ScreenAdapter {
     private float fireflyTimer = 0f;
     private final WeatherSystem weather;
     private float rainWaterTimer = 0f;
+    private float stepTimer = 0f;
 
     public GameScreen(WildwoodGame game, long worldSeed, int loadSlot) {
         this.game = game;
@@ -117,6 +131,8 @@ public class GameScreen extends ScreenAdapter {
 
         cauldronPos.set(worldMap.cauldronTile.x * GameConfig.TILE_SIZE, worldMap.cauldronTile.y * GameConfig.TILE_SIZE);
         cottageDoorPos.set(worldMap.cottageDoorTile.x * GameConfig.TILE_SIZE, worldMap.cottageDoorTile.y * GameConfig.TILE_SIZE);
+        castleDoorPos.set(worldMap.castleGateTile.x * GameConfig.TILE_SIZE, worldMap.castleGateTile.y * GameConfig.TILE_SIZE);
+        for (int i = 0; i < 4; i++) villageDoorPos[i].set(worldMap.villageHouseDoorTiles[i].x * GameConfig.TILE_SIZE, worldMap.villageHouseDoorTiles[i].y * GameConfig.TILE_SIZE);
 
         spawnNpcsAligned();
         spawnAnimals(worldSeed);
@@ -133,6 +149,17 @@ public class GameScreen extends ScreenAdapter {
         snapCameraToPlayer();
     }
 
+    @Override
+    public void show() {
+        game.audio.music("day_theme.ogg", 0.25f);
+        updateAmbience();
+    }
+
+    private void updateAmbience() {
+        game.audio.stopAmbience();
+        game.audio.music(dayNight.isEveningOrNight() ? "night_theme.ogg" : "day_theme.ogg", 0.22f);
+    }
+
     private void spawnNpcsAligned() {
         int ts = GameConfig.TILE_SIZE;
         int vx = worldMap.villagePlazaTile.x;
@@ -144,7 +171,7 @@ public class GameScreen extends ScreenAdapter {
                 sprites.getDirectional("apothecary"), null,
                 (vx - 3) * ts, (vy + 1) * ts, 32f, 40f, Npc.Attitude.FRIENDLY));
 
-        npcs.add(new Npc("merchant", "Negustorul Radu", "merchant_intro",
+        npcs.add(new Npc("merchant", "Negustoreasa Mara", "merchant_intro",
                 sprites.getDirectional("villager2"), null,
                 (vx + 5) * ts, (vy + 1) * ts, 32f, 40f, Npc.Attitude.FRIENDLY));
 
@@ -162,11 +189,11 @@ public class GameScreen extends ScreenAdapter {
 
         npcs.add(new Npc("captain", "Capitanul Garzii", "captain_intro",
                 sprites.getDirectional("captain"), null,
-                (cx - 4) * ts, cy * ts, 32f, 40f, Npc.Attitude.HOSTILE));
+                (cx - 4) * ts, (cy - 1) * ts, 32f, 40f, Npc.Attitude.HOSTILE));
 
         npcs.add(new Npc("king", "Regele Aldric", "king_intro",
                 sprites.getDirectional("king"), null,
-                (cx + 2) * ts, (cy + 1) * ts, 34f, 42f, Npc.Attitude.NEUTRAL));
+                (cx + 1) * ts, (cy - 2) * ts, 34f, 42f, Npc.Attitude.NEUTRAL));
     }
 
     private void spawnAnimals(long seed) {
@@ -216,6 +243,7 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         totalTime += delta;
+        dialogueManager.updateVoice(delta, game.audio);
         if (toastTimer > 0f) {
             toastTimer -= delta;
             if (toastTimer <= 0f) statusToast = null;
@@ -234,6 +262,9 @@ public class GameScreen extends ScreenAdapter {
             }
         } else if (showPauseMenu) {
             handlePauseInput();
+            if (game.getScreen() != this) return;
+        } else if (interiorMode != 0) {
+            updateInterior(delta);
         } else {
             updateWorld(delta);
         }
@@ -244,28 +275,34 @@ public class GameScreen extends ScreenAdapter {
         game.batch.setProjectionMatrix(camera.combined);
         game.batch.begin();
 
-        worldMap.renderTerrain(game.batch);
-        farming.render(game.batch, sprites);
-        game.batch.draw(sprites.get("cauldron"), cauldronPos.x, cauldronPos.y, 28, 28);
+        if (interiorMode == 0) {
+            worldMap.renderTerrain(game.batch);
+            farming.render(game.batch, sprites);
+            game.batch.draw(sprites.get("cauldron"), cauldronPos.x, cauldronPos.y, 28, 28);
 
-        for (Forageable f : forageables) {
-            f.render(game.batch, sprites, totalTime);
+            for (Forageable f : forageables) {
+                f.render(game.batch, sprites, totalTime);
+            }
+
+            renderWorldSorted();
+            renderQuestMarkers();
+            particles.render(game.batch, sprites.get("pixel"));
+
+            Color ambient = dayNight.getAmbientOverlayColor();
+            if (ambient.a > 0.01f) {
+                game.batch.setColor(ambient);
+                game.batch.draw(sprites.get("pixel"), 0, 0, worldMap.getWorldWidth(), worldMap.getWorldHeight());
+                game.batch.setColor(Color.WHITE);
+            }
+            weather.render(game.batch, sprites.get("pixel"),
+                    camera.position.x - viewport.getWorldWidth() / 2f,
+                    camera.position.y - viewport.getWorldHeight() / 2f,
+                    viewport.getWorldWidth(), viewport.getWorldHeight());
+        } else {
+            if (interiorMode == 1) cottage.render(game.batch, sprites, player);
+            else if (interiorMode == 2) castle.render(game.batch, sprites, player);
+            else villageHouses[interiorMode - 3].render(game.batch, sprites, player);
         }
-
-        renderWorldSorted();
-        renderQuestMarkers();
-        particles.render(game.batch, sprites.get("pixel"));
-
-        Color ambient = dayNight.getAmbientOverlayColor();
-        if (ambient.a > 0.01f) {
-            game.batch.setColor(ambient);
-            game.batch.draw(sprites.get("pixel"), 0, 0, worldMap.getWorldWidth(), worldMap.getWorldHeight());
-            game.batch.setColor(Color.WHITE);
-        }
-        weather.render(game.batch, sprites.get("pixel"),
-                camera.position.x - viewport.getWorldWidth() / 2f,
-                camera.position.y - viewport.getWorldHeight() / 2f,
-                viewport.getWorldWidth(), viewport.getWorldHeight());
         game.batch.end();
 
         hudRenderer.render(
@@ -277,8 +314,8 @@ public class GameScreen extends ScreenAdapter {
                 inventory,
                 dayNight,
                 worldSeed,
-                worldMap.getZoneName(player.getCenterX()) + (weather.isRaining() ? "  [Ploaie]" : ""),
-                buildInteractPrompt(),
+                getCurrentZoneName(),
+                getCurrentInteractPrompt(),
                 dialogueManager,
                 storyState,
                 questManager,
@@ -288,6 +325,88 @@ public class GameScreen extends ScreenAdapter {
                 showPauseMenu,
                 statusToast
         );
+    }
+
+    private String getCurrentZoneName() {
+        if (interiorMode == 1) return "Casa vrajitoarei";
+        if (interiorMode == 2) return "Sala Tronului";
+        if (interiorMode >= 3) return "Casa din sat";
+        return worldMap.getZoneName(player.getCenterX()) + (weather.isRaining() ? "  [Ploaie]" : "");
+    }
+
+    private String getCurrentInteractPrompt() {
+        if (interiorMode == 0) return buildInteractPrompt();
+        if (interiorMode == 1) return cottage.prompt(player);
+        if (interiorMode == 2) return castle.prompt(player);
+        return villageHouses[interiorMode - 3].prompt(player);
+    }
+
+    private void enterInterior(int mode) {
+        outsideX = player.getX();
+        outsideY = player.getY();
+        interiorMode = mode;
+        if (mode == 1) player.setPosition(cottage.spawnX(), cottage.spawnY());
+        else if (mode == 2) player.setPosition(castle.spawnX(), castle.spawnY());
+        else player.setPosition(villageHouses[mode - 3].spawnX(), villageHouses[mode - 3].spawnY());
+        player.syncHitbox();
+        camera.position.set(256f, 144f, 0f);
+        camera.update();
+        game.audio.play("menu-open-1.wav", 0.35f);
+    }
+
+    private void leaveInterior() {
+        interiorMode = 0;
+        player.setPosition(outsideX, outsideY);
+        player.syncHitbox();
+        snapCameraToPlayer();
+        game.audio.play("menu-open-1.wav", 0.35f);
+    }
+
+    private void updateInterior(float delta) {
+        float ox = player.getX(), oy = player.getY();
+        if (interiorMode == 1) player.move(delta, cottage::blocked);
+        else if (interiorMode == 2) player.move(delta, castle::blocked);
+        else player.move(delta, villageHouses[interiorMode - 3]::blocked);
+        stepTimer = Math.max(0f, stepTimer - delta);
+        if (Math.abs(player.getX() - ox) + Math.abs(player.getY() - oy) > 0.001f && stepTimer <= 0f) {
+            game.audio.play("step-wood-1.wav", 0.08f);
+            stepTimer = 0.30f;
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            if (showCrafting) showCrafting = false; else leaveInterior();
+            return;
+        }
+        if (interiorMode == 1 && Gdx.input.isKeyJustPressed(Input.Keys.C)) { showCrafting = !showCrafting; return; }
+        if (showCrafting) {
+            player.stopMoving(delta);
+            int idx = -1;
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) idx = 0;
+            else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) idx = 1;
+            else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) idx = 2;
+            else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) idx = 3;
+            if (idx >= 0) {
+                if (potionSystem.craft(idx, inventory)) {
+                    particles.spawnMagicBurst(player.getCenterX(), player.getCenterY(), Color.MAGENTA, 14);
+                    game.audio.play("cauldron-bubble-1.wav", 0.5f);
+                    showToast("Potiune preparata!");
+                } else showToast("Ingrediente insuficiente!");
+            }
+            return;
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.E) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+            String prompt = getCurrentInteractPrompt();
+            if (prompt == null) return;
+            if (prompt.contains("Iesi")) leaveInterior();
+            else if (prompt.contains("cazan")) showCrafting = true;
+            else if (prompt.contains("Dormi")) {
+                dayNight.setState(dayNight.getDay() + 1, 0.12f);
+                farming.advanceNightGrowth();
+                player.heal(100);
+                showToast("Ai dormit pana dimineata!");
+            } else if (prompt.contains("tron")) {
+                showToast("Tronul regal domina intreaga sala.");
+            }
+        }
     }
 
     private void renderWorldSorted() {
@@ -345,6 +464,7 @@ public class GameScreen extends ScreenAdapter {
 
         String weatherMsg = weather.update(delta, dayNight.getDay());
         if (weatherMsg != null) showToast(weatherMsg);
+        updateAmbience();
         if (weather.isRaining()) {
             rainWaterTimer += delta;
             if (rainWaterTimer >= 5f) {
@@ -378,6 +498,7 @@ public class GameScreen extends ScreenAdapter {
     private void handleInput(float delta) {
         if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) {
             showAllQuests = !showAllQuests;
+            game.audio.play("menu-open-1.wav", 0.4f);
         }
 
         if (dialogueManager.isActive()) {
@@ -386,6 +507,7 @@ public class GameScreen extends ScreenAdapter {
                 for (int ci = 0; ci < 5; ci++) {
                     if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + ci)) {
                         dialogueManager.choose(ci, storyState, inventory, questManager);
+                        game.audio.play("choice-confirm.wav", 0.4f);
                         break;
                     }
                 }
@@ -405,6 +527,7 @@ public class GameScreen extends ScreenAdapter {
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.C)) {
             showCrafting = !showCrafting;
+            game.audio.play("menu-open-1.wav", 0.4f);
             return;
         }
 
@@ -418,6 +541,7 @@ public class GameScreen extends ScreenAdapter {
             if (idx >= 0) {
                 if (potionSystem.craft(idx, inventory)) {
                     particles.spawnMagicBurst(player.getCenterX(), player.getCenterY(), Color.MAGENTA, 14);
+                    game.audio.play("cauldron-bubble-1.wav", 0.5f);
                     showToast("Potiune preparata!");
                 } else {
                     showToast("Ingrediente insuficiente!");
@@ -432,7 +556,23 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
+        float oldX = player.getCenterX();
+        float oldY = player.getCenterY();
         player.update(delta, worldMap, npcs);
+        stepTimer = Math.max(0f, stepTimer - delta);
+        if (Math.abs(player.getCenterX() - oldX) + Math.abs(player.getCenterY() - oldY) > 0.001f) {
+            if (stepTimer <= 0f) {
+                String tile = worldMap.getTileAt(player.getTileX(), player.getTileY()).name();
+                String step = tile.contains("WOOD") ? "step-wood-1.wav"
+                        : tile.contains("STONE") ? "step-stone-1.wav"
+                        : tile.contains("DIRT") || tile.contains("PATH") || tile.contains("SOIL")
+                        ? "step-dirt-1.wav" : "step-grass-1.wav";
+                game.audio.play(step, 0.18f);
+                stepTimer = 0.30f;
+            }
+        } else {
+            stepTimer = 0f;
+        }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.F)) handleUseOrFarm();
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) handleInteract();
@@ -440,7 +580,7 @@ public class GameScreen extends ScreenAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.T)) sellSelected();
     }
 
-    /** Vinde obiectul selectat Negustorului Radu (60% din valoarea lui). */
+    /** Vinde obiectul selectat Negustoresei Mara (60% din valoarea lui). */
     private void sellSelected() {
         Npc n = getNearestNpc();
         if (n == null || !"merchant".equals(n.getId())) return;
@@ -453,6 +593,7 @@ public class GameScreen extends ScreenAdapter {
         int price = Math.max(1, Math.round(t.getGoldValue() * 0.6f));
         inventory.removeItem(t, 1);
         inventory.addGold(price);
+        game.audio.play("coin-1.wav", 0.5f);
         particles.spawnFloatingText(n.getCenterX() - 20f, n.getTopY() + 10f, "+" + price + " galbeni", Color.GOLD);
         showToast("Ai vandut 1 x " + t.getDisplayName() + " pentru " + price + " galbeni.");
     }
@@ -487,6 +628,7 @@ public class GameScreen extends ScreenAdapter {
 
     private void petFamiliar() {
         player.heal(10);
+        game.audio.play("heal-chime-1.wav", 0.4f);
         particles.spawnMagicBurst(familiar.getCenterX(), familiar.getCenterY() + 8f, Color.PINK, 10);
         particles.spawnFloatingText(familiar.getCenterX() - 15f, familiar.getCenterY() + 18f, "Miau! +10 Energie", Color.PINK);
     }
@@ -519,6 +661,7 @@ public class GameScreen extends ScreenAdapter {
                 showToast("Elixir Auriu Regal activat!");
             }
             inventory.removeItem(sel.type, 1);
+            game.audio.play("potion-pour-1.wav", 0.5f);
             particles.spawnMagicBurst(player.getCenterX(), player.getCenterY(), Color.CYAN, 16);
         }
     }
@@ -528,6 +671,7 @@ public class GameScreen extends ScreenAdapter {
             if (f.isPlayerNear(player)) {
                 if (inventory.addItem(f.itemType, 1)) {
                     f.collect();
+                    game.audio.play("item-get-warm.wav", 0.55f);
                     particles.spawnFloatingText(f.x, f.y + 18f, "+1 " + f.itemType.getDisplayName(), Color.YELLOW);
                 } else {
                     showToast("Inventar plin!");
@@ -551,13 +695,10 @@ public class GameScreen extends ScreenAdapter {
             return;
         }
 
-        if (isNearCottageDoor()) {
-            dayNight.setState(dayNight.getDay() + 1, 0.12f);
-            farming.advanceNightGrowth();
-            player.heal(100);
-            showToast("Ai dormit pana dimineata (Ziua " + dayNight.getDay() + "). Plantele udate au crescut!");
-            return;
-        }
+        if (isNearCottageDoor()) { enterInterior(1); return; }
+        if (isNearCastleDoor()) { enterInterior(2); return; }
+        int houseIndex = getNearbyVillageHouseIndex();
+        if (houseIndex >= 0) { enterInterior(3 + houseIndex); return; }
 
         Npc near = getNearestNpc();
         if (near != null) {
@@ -579,7 +720,10 @@ public class GameScreen extends ScreenAdapter {
             if (f.isPlayerNear(player)) return "[E] Culege " + f.itemType.getDisplayName();
         }
         if (isNearCauldron()) return "[E / C] Foloseste Cazanul de Potiuni";
-        if (isNearCottageDoor()) return "[E] Dormi in casuta (urmatoarea zi)";
+        if (isNearCottageDoor()) return "[E] Intra in casa vrajitoarei";
+        if (isNearCastleDoor()) return "[E] Intra in castel";
+        int houseIndex = getNearbyVillageHouseIndex();
+        if (houseIndex >= 0) return "[E] Intra in casa";
         Npc near = getNearestNpc();
         if (near != null) return "[E] Vorbeste cu " + near.getName()
                 + ("merchant".equals(near.getId()) ? "   |   [T] Vinde obiectul selectat" : "");
@@ -602,6 +746,21 @@ public class GameScreen extends ScreenAdapter {
         float dx = player.getCenterX() - cottageDoorPos.x;
         float dy = player.getCenterY() - cottageDoorPos.y;
         return (dx * dx + dy * dy) <= (48f * 48f);
+    }
+
+    private boolean isNearCastleDoor() {
+        float dx = player.getCenterX() - castleDoorPos.x;
+        float dy = player.getCenterY() - castleDoorPos.y;
+        return (dx * dx + dy * dy) <= (52f * 52f);
+    }
+
+    private int getNearbyVillageHouseIndex() {
+        for (int i = 0; i < villageDoorPos.length; i++) {
+            float dx = player.getCenterX() - villageDoorPos[i].x;
+            float dy = player.getCenterY() - villageDoorPos[i].y;
+            if ((dx * dx + dy * dy) <= (46f * 46f)) return i;
+        }
+        return -1;
     }
 
     private Npc getNearestNpc() {
@@ -645,6 +804,9 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        cottage.dispose();
+        castle.dispose();
+        for (com.wildwood.world.VillageHouseInterior house : villageHouses) house.dispose();
         sprites.dispose();
         particles.dispose();
         worldMap.dispose();

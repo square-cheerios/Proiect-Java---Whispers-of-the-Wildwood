@@ -67,11 +67,16 @@
         "villagerTrustDelta": 10,
         "kingAllianceDelta": 0,
         "reply": "Cu elixirul asta mesagerul ajunge inaintea ploii! Multumesc, vrajitoare!"
+      },
+      {
+        "label": "Nu, mersi",
+        "reply": "",
+        "closeDialogue": true
       }
     ]
   },
   "merchant_intro": {
-    "speaker": "Negustorul Radu",
+    "speaker": "Negustoreasa Mara",
     "lines": [
       "Buna ziua! Cumpar plante aromate pentru targul mare si vand seminte de Lavanda.",
       "Daca ai 2 fire de Lavanda proaspata, ti le platesc regeste!"
@@ -121,6 +126,11 @@
         "villagerTrustDelta": 8,
         "kingAllianceDelta": 0,
         "reply": "Musetel proaspat! Ceaiul meu va fi cel mai cautat din targ. Iata 60 de galbeni!"
+      },
+      {
+        "label": "Nu, mersi",
+        "reply": "",
+        "closeDialogue": true
       }
     ]
   },
